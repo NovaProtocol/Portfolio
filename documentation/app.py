@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
-from cache import CacheControlMiddleware
+from cache_policy import CacheControlMiddleware
 
 SITE_DIR = Path(__file__).resolve().parent / "site"
 

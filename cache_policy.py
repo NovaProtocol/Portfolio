@@ -1,16 +1,16 @@
-"""Cache-Control policy for the documentation service.
+"""One Cache-Control policy for the application and its documentation site.
 
-Kept local because this image does not carry the shared package. The policy is
-the same as the application services so a docs page and an app page agree.
+Both images are built from this repo, so the policy lives here and each Dockerfile
+copies this file. It used to be two files that had to be edited together, with a test
+whose only job was to prove they still agreed.
 """
 
 from __future__ import annotations
 
-import os
-
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.types import ASGIApp
 
 # Production cache lifespans, in seconds. Tuning one is a one-line edit here
 # plus a redeploy; they are deliberately not env vars.
@@ -18,16 +18,18 @@ _STATIC_MAX_AGE = 86400
 _HTML_MAX_AGE = 300
 _MISC_MAX_AGE = 3600
 
-# Debug value: forbids any cache from storing the response at all.
+# Debug value: forbids any cache from storing the response at all, so gated
+# bytes never rest on shared infrastructure.
 _NO_STORE = "no-store"
 
 # Directives that already forbid a shared cache from storing the response.
 # Debug keeps such a value rather than rewriting it.
 _VISITOR_SCOPED = ("private", "no-store")
 
+# Path classes. Anything unmatched falls through to the short HTML lifespan.
 _STATIC_PREFIX = "/static/"
 _API_PREFIXES = ("/api/",)
-_MISC_PATHS = frozenset({"/health", "/api/health"})
+_MISC_PATHS = frozenset({"/health"})
 
 
 def _public_max_age(seconds: int) -> str:
@@ -38,15 +40,14 @@ def _cache_control_for(path: str) -> str:
     if path.startswith(_STATIC_PREFIX):
         return _public_max_age(_STATIC_MAX_AGE)
     if path.startswith(_API_PREFIXES):
-        # Per-visitor and often gated. Never let a shared cache hold it.
+        # The app serves no API today, but the rule is stated anyway: an API
+        # answer is per-visitor and may be gated, so a shared cache must never
+        # hold one. Without this branch a future `/api/` route would inherit the
+        # HTML lifespan below.
         return "private, no-store"
     if path in _MISC_PATHS:
         return _public_max_age(_MISC_MAX_AGE)
     return f"private, max-age={_HTML_MAX_AGE}"
-
-
-def is_debug_deployment() -> bool:
-    return os.environ.get("DEPLOYMENT_TYPE", "").lower() in ("debug", "true", "1", "yes")
 
 
 class CacheControlMiddleware(BaseHTTPMiddleware):
@@ -70,7 +71,7 @@ class CacheControlMiddleware(BaseHTTPMiddleware):
     demotion before the response reaches a shared cache.
     """
 
-    def __init__(self, app, is_debug: bool) -> None:
+    def __init__(self, app: ASGIApp, is_debug: bool) -> None:
         super().__init__(app)
         self.is_debug = is_debug
 
