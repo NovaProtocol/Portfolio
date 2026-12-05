@@ -144,7 +144,7 @@ function moveDown() {
 }
 
 function showOutput(lines) {
-    outputLines.innerHTML = '';
+    outputLines.replaceChildren();
     outputCursor.style.display = 'none';
     var chain = Promise.resolve();
     lines.forEach(function(entry) {
@@ -161,12 +161,12 @@ function showOutput(lines) {
     return chain;
 }
 
-function clearOutput() { outputLines.innerHTML = ''; outputCursor.style.display = 'none'; }
+function clearOutput() { outputLines.replaceChildren(); outputCursor.style.display = 'none'; }
 
 function clearAll() {
     typedLines = [];
     currentLine = 0; currentCol = 0;
-    codeEl.innerHTML = ''; removeAutocomplete();
+    codeEl.replaceChildren(); removeAutocomplete();
     render();
 }
 
