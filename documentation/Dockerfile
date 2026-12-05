@@ -9,6 +9,7 @@ COPY documentation/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY documentation/ .
+COPY cache_policy.py .
 
 RUN mkdocs build
 

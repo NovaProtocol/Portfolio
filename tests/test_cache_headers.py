@@ -13,7 +13,6 @@ the deployment.
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 from typing import Any
@@ -30,23 +29,9 @@ if str(ROOT) not in sys.path:
 UPSTREAM_CACHE = "public, max-age=300"
 
 
-def load(path: str, name: str) -> Any:
-    """Load the docs copy by path, because both modules are named ``cache``/``middleware``."""
-    spec = importlib.util.spec_from_file_location(name, ROOT / path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+from cache_policy import CacheControlMiddleware
 
-
-from apps.middleware import CacheControlMiddleware as AppMiddleware  # noqa: E402
-
-DOCS_CACHE = load("documentation/cache.py", "portfolio_docs_cache")
-
-COPIES = [
-    pytest.param(AppMiddleware, id="apps"),
-    pytest.param(DOCS_CACHE.CacheControlMiddleware, id="documentation"),
-]
+COPIES = [pytest.param(CacheControlMiddleware, id="cache_policy")]
 
 
 def build(
@@ -106,13 +91,13 @@ def test_health_keeps_a_public_lifespan_in_production(middleware: Any, is_debug:
 
 
 @pytest.mark.parametrize("is_debug", [True, False])
-def test_the_docs_service_keeps_api_paths_private_in_production(is_debug: bool) -> None:
-    """The app class has no API prefix, the docs copy does.
+def test_api_paths_are_private_in_production(is_debug: bool) -> None:
+    """Per-visitor queries may never rest in a shared cache.
 
-    Per-visitor docs queries may never rest in a shared cache, so the docs copy
-    answers them with the literal ``private, no-store`` rather than a lifespan.
+    The one policy answers an API path with the literal ``private, no-store``
+    rather than a lifespan, in both images.
     """
-    app = build(DOCS_CACHE.CacheControlMiddleware, is_debug, path="/api/pages")
+    app = build(CacheControlMiddleware, is_debug, path="/api/pages")
     with TestClient(app) as client:
         response = client.get("/api/pages")
 
@@ -127,12 +112,8 @@ def test_the_documented_lifespans_match_the_constants() -> None:
     The page is ``documentation/docs/caching.md``. This test is the tripwire
     between it and the code.
     """
-    from apps import middleware as app_middleware
+    import cache_policy
 
-    assert app_middleware._STATIC_MAX_AGE == 86400
-    assert app_middleware._HTML_MAX_AGE == 300
-    assert app_middleware._MISC_MAX_AGE == 3600
-
-    assert DOCS_CACHE._STATIC_MAX_AGE == 86400
-    assert DOCS_CACHE._HTML_MAX_AGE == 300
-    assert DOCS_CACHE._MISC_MAX_AGE == 3600
+    assert cache_policy._STATIC_MAX_AGE == 86400
+    assert cache_policy._HTML_MAX_AGE == 300
+    assert cache_policy._MISC_MAX_AGE == 3600
