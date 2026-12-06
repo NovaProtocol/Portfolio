@@ -438,24 +438,38 @@ PROJECTS: dict[str, dict] = {
     "factorio-server": {
         "active": True,
         "categories": ["gaming"],
-        "title": "Factorio Server",
-        "subtitle": "Self-hosted Factorio server with a browser dashboard",
+        "title": "Factorio Multi Server",
+        "subtitle": "Six Factorio servers, one factory",
         "description": [
-            "A Factorio server with a web manager on top of it: saves, server settings, users, game settings and a console, all driven from the browser.",
-            "The manager also reads the game's own statistics and turns them into live dashboards — production per planet, power usage, research pace — so the base can be watched without ever opening the game.",
-            "I wrote a small companion mod to go with it, a Lua addition that gives the manager a safe line into the running game; it deliberately avoids anything that could break achievements, so it can stay on a normal save.",
+            "Space Age played as a fleet: a dedicated server per planet and one for space, "
+            "started, saved and stopped from a single page.",
+            "A player's body stays on the planet it is on. Joining that server puts them in it, "
+            "and joining another drops them into the game's remote view, where they can look and "
+            "place ghosts. Research levels, cargo pods and platform requests travel between the "
+            "servers, so six planets still play like one factory.",
+            "The manager is one Go binary that runs every game process inside itself. A small Lua "
+            "mod inside each game does the talking, and it uses no script commands, so a save "
+            "keeps its achievements.",
         ],
         "tech": {
             "web": ["Go", "React", "Docker"],
             "lib": ["Lua", "Factorio Mod API"],
         },
+        "features": [
+            "Six servers in one container: nauvis, vulcanus, fulgora, gleba, aquilo and the space platforms",
+            "Bodies stay where they are, and another planet opens in remote view",
+            "Research, cargo pods and platform requests shared across the fleet",
+            "One save archive per fleet, with the ledger of what was in transit",
+            "Live pages for research, planets, platforms and players",
+            "A solo world converts to a full fleet in one click",
+        ],
         "status": "operational",
-        "github": "https://github.com/NovaProtocol/factorio-server-manager",
-        "image": "assets/images/factorio-server/dashboard-production.png",
+        "github": "https://github.com/NovaProtocol/factorio-manager",
+        "image": "assets/images/factorio-server/fleet-status.png",
         "links": [
             {
-                "name": "Companion Mod",
-                "url": "https://github.com/NovaProtocol/factorio-companion-mod",
+                "name": "Server Connector Mod",
+                "url": "https://github.com/NovaProtocol/server-connector-mod",
                 "icon": "fas fa-puzzle-piece",
             },
         ],
