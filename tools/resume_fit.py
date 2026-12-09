@@ -125,8 +125,8 @@ def make_env() -> Environment:
     production instead of being papered over.
     """
     from apps.templating import (
-        _redact_markup,
         _redact_marked,
+        _redact_markup,
         _strip_redact,
         _url_for,
     )
@@ -355,8 +355,8 @@ def load_resume(name: str | None = None) -> dict:
     ends up reporting the fill of a document nobody is served. `make_env()`
     already imports from `apps.templating`, so there is nothing to avoid.
     """
-    from apps.routes.resume import resume_names as names
     from apps.routes.resume import load_resume as load
+    from apps.routes.resume import resume_names as names
 
     chosen = name if name in names() else None
     return load(chosen)
