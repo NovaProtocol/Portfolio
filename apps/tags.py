@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import suppress
+
 from markupsafe import Markup, escape
 
 TAG_LINKS: dict[str, str] = {
@@ -67,7 +69,5 @@ def tech_tag(name: str) -> Markup:
 
 def init_app(app=None) -> None:
     # Legacy Flask helper. No-op on FastAPI. templating.py exposes tech_tag.
-    try:
+    with suppress(Exception):
         app.jinja_env.globals["tech_tag"] = tech_tag  # type: ignore[attr-defined]
-    except Exception:
-        pass

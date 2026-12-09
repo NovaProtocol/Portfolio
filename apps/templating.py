@@ -41,7 +41,7 @@ def _url_for(name: str, **params) -> str:
 
 
 def _now():
-    return datetime.datetime.now(datetime.timezone.utc)
+    return datetime.datetime.now(datetime.UTC)
 
 
 # A field can mark the parts that may be hidden with `<redact>...</redact>`, and
