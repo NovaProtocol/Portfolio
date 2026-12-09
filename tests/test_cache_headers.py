@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
 UPSTREAM_CACHE = "public, max-age=300"
 
 
-from cache_policy import CacheControlMiddleware
+from cache_policy import CacheControlMiddleware  # noqa: E402
 
 COPIES = [pytest.param(CacheControlMiddleware, id="cache_policy")]
 

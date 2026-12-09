@@ -14,7 +14,8 @@ lint.ignore = []
 quote-style = "double"
 
 [tool.ruff.lint.per-file-ignores]
-"apps/projects/routes.py" = ["E501"]
+"apps/data.py" = ["E501"]
+"apps/routes/projects.py" = ["E501"]
 "apps/tags.py" = ["E501"]
 "documentation/app.py" = ["E501"]
 

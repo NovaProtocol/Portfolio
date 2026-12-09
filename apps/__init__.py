@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import logging
 import sys
 from pathlib import Path
@@ -11,12 +12,7 @@ from apps.config import get_config
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-try:
-    import structlog  # type: ignore
-
-    _HAS_STRUCTLOG = True
-except ImportError:
-    _HAS_STRUCTLOG = False
+_HAS_STRUCTLOG = importlib.util.find_spec("structlog") is not None
 
 
 def _configure_logging() -> None:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
-from apps.data import PROJECTS, PROJECT_PRIORITY
+from apps.data import PROJECT_PRIORITY, PROJECTS
 from apps.templating import templates
 
 router = APIRouter(prefix="/projects")

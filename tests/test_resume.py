@@ -14,8 +14,8 @@ template's own copy of the rules had quietly fallen behind the other two.
 
 from __future__ import annotations
 
-import json
 import fnmatch
+import json
 import re
 import sys
 from pathlib import Path
@@ -232,7 +232,7 @@ def test_the_mechanical_resume_drops_only_practiceforge_and_gatekeeper() -> None
     assert set(mech) == (pool | reserve) - {"PracticeForge", "GateKeeper"}
     assert "AI Snake" in mech, "the machine learning project was dropped"
     assert "GateKeeper" not in mech, "the infrastructure duplicate came back"
-    assert [project_name(p) for p in default_resume()["projects"]][0] == (
+    assert next(project_name(p) for p in default_resume()["projects"]) == (
         "Automated Lawn Mower"
     ), "the generic resume leads with the undergraduate thesis build"
 
