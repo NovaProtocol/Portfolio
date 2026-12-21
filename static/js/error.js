@@ -11,13 +11,13 @@
       body: ctx && ctx.body ? ctx.body : null,
       timestamp: new Date().toISOString(),
     };
-    try { console.error(payload); } catch (e) { console.error(err); }
+    try { console.error(payload); } catch (e) { void e; }
     // also surface a short toast if available
     try {
       var msg = payload.message + (payload.request_id ? " [" + payload.request_id + "]" : "");
       if (window.showToast) window.showToast(msg, "error");
       else if (window.toastr) window.toastr.error(msg);
-    } catch (e) {}
+    } catch (e) { void e; }
     return payload;
   }
   window.addEventListener("error", function (e) {
@@ -33,7 +33,9 @@
       if (!resp.ok) {
         var rid = resp.headers.get("X-Request-ID") || "";
         var body = null;
-        try { body = await resp.clone().json(); } catch (e) { try { body = await resp.clone().text(); } catch (ee) {} }
+        try { body = await resp.clone().json(); } catch (e) {
+          try { body = await resp.clone().text(); } catch (ee) { void ee; }
+        }
         detail(new Error("apiFetch " + (opts.method || "GET") + " " + url + " -> " + resp.status), {
           url: url, method: opts.method || "GET", status: resp.status, request_id: rid, body: body,
         });

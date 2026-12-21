@@ -149,6 +149,7 @@
             } catch (err) {
                 /* If a frame is not reachable, the print path still asks the
                    server for a redacted document. */
+                void err;
             }
         });
         const btn = document.getElementById('redact-toggle');
@@ -173,6 +174,7 @@
             } catch (err) {
                 /* Same-origin, so this should not happen; if it does, the sheet
                    still paints the bars, but the text would remain extractable. */
+                void err;
             }
             printFrame.contentWindow.focus();
             printFrame.contentWindow.print();
