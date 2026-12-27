@@ -1,14 +1,12 @@
-"""Cache-Control precedence in ``apps/middleware.py`` and ``documentation/cache.py``.
+"""Cache-Control precedence in ``cache_policy.py``.
 
-The app and the documentation service each carry their own copy of the
-middleware, so each is checked here. They share one promise: a response that
-sets its own ``Cache-Control`` keeps it, and only a response that sets none is
+The app uses one middleware for its cache policy. A response that sets its own
+``Cache-Control`` keeps it in production, and only a response that sets none is
 given the deployment's answer.
 
-The reason it matters is the site sits behind GateKeeper. While the precedence
-was wrong, a resource that deliberately published its own lifespan was pinned to
-``no-store`` on every request, which is what made caching impossible anywhere on
-the deployment.
+The site sits behind GateKeeper. While the precedence was wrong, a resource that
+deliberately published its own lifespan was pinned to ``no-store`` on every
+request, which made caching impossible anywhere on the deployment.
 """
 
 from __future__ import annotations

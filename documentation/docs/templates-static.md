@@ -1,89 +1,123 @@
-# Templates & Static
+# Templates and Static Assets
 
-## Layout
+## Template Layout
 
-- **Shared base:** `apps/templates/base.html` where blueprinted pages extend it, so nav, footer, and layout are defined once. The standalone resume print templates (`resume/page1.html`, `page2.html`, `view.html`) are the exception, and they do not extend `base.html`.
-- **Per-route templates:** `apps/templates/<sector>/*.html` namespaced by sector (`home/index.html`, `projects/index.html`, `projects/detail.html`, `resume/view.html`, etc.). Jinja2 `templates` from `apps/templating.py` resolves the shared `apps/templates/` folder.
-- **Static:** `static/` served at `/static` via `StaticFiles` mounted in `create_app()` (`app.mount("/static", StaticFiles(...))`). Referenced in templates with `url_for('static', path='…')`. Cache lifespans come from `CacheControlMiddleware`: `public, max-age=86400` for `/static/*` in production, `no-store` everywhere while `DEPLOYMENT_TYPE=DEBUG` and the response sets no header of its own. See `architecture.md` → Cache Headers and [Caching](caching.md).
+`apps/templating.py` builds one Jinja2 environment with a `ChoiceLoader` over
+these directories:
 
-```
-apps/
-├── templates/base.html
-├── home/templates/home/index.html
-├── projects/templates/projects/{index,detail,_card}.html
-└── resume/templates/resume/{index,view,page1,page2,_theme}.html
-    resume/templates/resume/{_page1_body,_page2_body,_resume_css}.html  (partials)
-static/
-├── assets/images/
-│ ├── resume_image.JPG
-│ └── water-billing-system/water-billing-system-preview.png
-└── js/code-demo/
- ├── engine.js, registrar.js, demos.js
- └── demos/{caddy,docker,flask,git,gunicorn,cloudflare,react-native}.js
+```text
+apps/templates/
+apps/home/templates/
+apps/projects/templates/
+apps/resume/templates/
 ```
 
-## Base Template
+The shared shell is `apps/templates/_shell/base.html`. It contains the HTML
+document, local stylesheet and script links, the `.ui-navbar` markup, the theme
+toggle, the footer and blocks for page title, assets, navigation and scripts.
+`apps/templates/base.html` extends it and supplies the Portfolio title, local
+Font Awesome stylesheet, contact panel markup and page scripts.
 
-`apps/templates/base.html` provides the common shell (doctype, head, nav, main block, footer). Child templates override `title` / `content` blocks and call helpers from `apps/tags.py`.
+Route templates extend `base.html`:
 
-## Tags Helpers in `apps/tags.py`
+```text
+home/templates/home/index.html
+projects/templates/projects/index.html
+projects/templates/projects/_card.html
+projects/templates/projects/detail.html
+resume/templates/resume/index.html
+```
+
+The resume print pages `page1.html`, `page2.html` and `view.html` are standalone
+documents. They do not extend `base.html`.
+
+## Static Assets
+
+`create_app()` mounts `static/` at `/static`:
 
 ```python
-from markup safe import Markup, escape
-
-TAG_LINKS: dict[str, str] = {
- "Flask": "https://flask.palletsprojects.com/",
- "Gunicorn": "https://gunicorn.org/",
- "Docker": "https://www.docker.com/",
- # ~40 entries covering Python, JS, infra, design, and hardware
-}
-
-def tech_tag(name: str) -> Markup:
- url = TAG_LINKS.get(name)
- if url:
- return Markup(
- '<a class="tag" href="{}" target="_blank" rel="noopener noreferrer">{}</a>'.format(
- escape(url), escape(name)
- )
- )
- # fallback renders a plain span
+app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 ```
 
-- Registered on the app via `tags.init_app(app)` in the factory (exposes `tech_tag` to Jinja2 globals).
-- Unknown tags render without a link so the portfolio never breaks when a new stack is listed.
+Templates refer to files with `url_for('static', filename='...')`. The
+`url_for` helper in `apps/templating.py` maps the known route names and the
+`static` endpoint to paths used by this app.
 
-## Static Demos in `static/js/code-demo/`
+| Path | Contents |
+| --- | --- |
+| `static/css/tailwind.css` | Compiled Tailwind CSS |
+| `static/src/input.css` | Tailwind input and app tokens |
+| `static/vendor/design/` | Local flat dark design kit and shared components |
+| `static/vendor/fonts/` | Inter and JetBrains Mono CSS and font files |
+| `static/vendor/font-awesome/6.7.2/` | Font Awesome CSS and webfonts |
+| `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
+| `static/vendor/theme.js` | Theme toggle script |
+| `static/js/` | Contact, error and code-demo scripts |
+| `static/assets/images/` | Project and resume images |
 
-Small interactive code demos embedded on project detail pages:
+All of these files are served from the same origin. Templates do not load
+stylesheets, fonts or scripts from external CDNs. The Content-Security-Policy
+allows `'self'` for scripts, styles, fonts and images, and `data:` for images.
 
-- `engine.js` runs the demo lifecycle.
-- `registrar.js` registers demos by name.
-- `demos.js` is the index that imports `demos/*.js` (`caddy`, `docker`, `flask`, `gunicorn`, `cloudflare`, `git`, `react-native`).
+## Vendored Assets
 
-Each demo is a self-contained JS module that renders a live config / command example for that project's stack.
+The design kit, shell script, Font Awesome and highlight.js copies are stored in
+this repository. Update them in place and bump the `?v=` query string on the
+link in the shell or template when the file changes. Font Awesome's CSS expects
+its webfonts in `../webfonts/`; keep that directory beside `css/`.
 
-## Adding Assets
+## Tailwind
 
-- Images for new projects: `static/assets/images/<slug>/preview.png` → referenced as `image: "assets/images/<slug>/preview.png"` in `PROJECTS` (the template prefixes `/static/` via `url_for`).
-- Reuse `TAG_LINKS` for tech tags. Add a new entry when a novel stack appears so the tag becomes clickable.
-- For resume or marketing visuals, keep assets under `static/assets/images/` so the `StaticFiles` mount serves them without extra Caddy config.
-- Filenames carry no content hash, so replacing an asset in place keeps the same URL. Static assets are cached for 24h in production (see `architecture.md` → Cache Headers); with `DEPLOYMENT_TYPE=DEBUG` every response that sets no header of its own is `no-store` and replacements are visible immediately.
+`tailwind.config.js` scans `apps/**/*.html` and `apps/**/*.py`. It maps
+`ui-*` colors to the CSS variables defined by the design kit.
+
+```bash
+npm run build
+```
+
+This runs `tailwindcss -i ./static/src/input.css -o ./static/css/tailwind.css
+--minify`. The compiled file is committed so the Docker image does not need
+Node.js. `base.html` requests `/static/css/tailwind.css?v=4`; bump the query
+string after rebuilding so browsers fetch the new file.
+
+## Tags
+
+`apps/tags.py` contains `TAG_LINKS`, a mapping from technology names to
+reference URLs, and `tech_tag()`. Known tags render as an anchor with
+`class="tag"`; unknown tags render as a plain span. The function is registered as
+the `tech_tag` template global in `apps/templating.py`.
+
+## Filters and Globals
+
+`apps/templating.py` registers:
+
+- `redact`, `strip_redact`, `redact_marked`: resume redaction helpers.
+- `tech_tag`: technology tag markup.
+- `url_for`: path builder for the app's routes and static files.
+- `now`: current UTC datetime.
+- `contact_email`: value of `Settings.CONTACT_EMAIL`.
+
+## Code Demos
+
+`static/js/code-demo/engine.js` types and highlights code, `registrar.js`
+collects demos, and `demos.js` runs them in sequence. Each file in
+`static/js/code-demo/demos/` registers one demo. The home template loads the
+local highlight.js script before these files.
+
+## Contact Control
+
+The header's Contact trigger is an `<a href="mailto:...">` so it still works
+without JavaScript. `static/js/contact.js` opens a panel with the address, a
+copy button, a mailto link and a Gmail compose link. The home page contact
+section uses the same copy button.
+
+`CONTACT_EMAIL` is defined once in `apps/config.py` and exposed to templates as
+`contact_email`. The panel styles live in the `head_assets` block of
+`apps/templates/base.html`.
 
 ## Errors
 
-JS: `console.error({status, request_id, stack})` + toast. Server: `structlog` JSON + `X-Request-ID` to docker logs with envelope `{error:{code,message,request_id}}`. No traceback to client.
-
-## No Build Step
-
-No Vite/Webpack/Tailwind build. CSS and JS are plain static files served directly. This keeps the image small and the Dockerfile a single `COPY . .`.
-
-## The contact control
-
-The header's **Contact** is an `<a href="mailto:...">` that opens a panel when `static/js/contact.js` is running, rather than a `<button>`. A button with no script behind it is dead, which is worse than the problem it solves, so the mailto stays underneath as the no-JavaScript fallback.
-
-The panel exists because a `mailto:` is a correct link that does nothing at all on a machine with no mail handler - the click lands, no window opens, and the control reads as broken. It therefore offers the address in text, a copy control, the mailto for a reader who does have a mail app, and a web-compose link that needs neither. The home page's contact section carries the same address and the same copy control for the same reason.
-
-- The address is **one value**: `CONTACT_EMAIL` in `apps/config.py`, exposed to templates as the `contact_email` global in `apps/templating.py`. Nothing types it into a template, so the header and the section cannot drift apart, and the environment can override it.
-- A copy control is `<button data-contact-copy data-copy-value="<address>">`, with a `[data-contact-status]` element as its `role="status"` live region somewhere above it in the tree, because a copy that announces nothing announces nothing. `contact.js` walks up to find the nearest.
-- The panel's styles are plain CSS in `base.html`'s `head_assets` block, not Tailwind utilities: the compiled stylesheet is a build artifact and a class that is not in it is a silent no-op.
-- Changing the script means bumping its `?v=` in `base.html`; static assets are cached for 24h in production and the filename carries no content hash.
+Request errors render `apps/templates/errors/error.html` for HTML clients or a
+JSON error envelope for JSON clients. `static/js/error.js` logs client errors
+with the request id and exposes `window.apiFetch`. Server logs use structlog JSON
+when available.

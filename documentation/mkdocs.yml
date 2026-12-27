@@ -1,20 +1,13 @@
-site_name: Portfolio · Documentation
-site_description: Documentation for Portfolio, the personal portfolio site built with Python 3.14 + FastAPI + Granian + Jinja2, served behind Caddy and gated by GateKeeper
-site_author: Portfolio
-repo_url: https://github.com/NovaProtocol/Portfolio
-repo_name: NovaProtocol/Portfolio
-edit_uri: edit/main/documentation/docs/
+site_name: Portfolio Documentation
+site_description: Documentation for Portfolio, a FastAPI portfolio site with a printable resume.
+site_url: https://novaprotocol.github.io/Portfolio/
 
 theme:
   name: material
   palette:
     primary: custom
     accent: custom
-  icon:
-    repo: fontawesome/brands/github
-  font:
-    text: Segoe UI
-    code: Cascadia Code
+  font: false
   features:
     - navigation.tabs
     - navigation.sections
@@ -35,11 +28,7 @@ extra_css:
 markdown_extensions:
   - admonition
   - pymdownx.details
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.highlight:
@@ -47,7 +36,6 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.keys
   - pymdownx.snippets
-  - pymdownx.emoji
   - tables
   - toc:
       permalink: true
@@ -55,9 +43,6 @@ markdown_extensions:
 plugins:
   - search
   - glightbox
-
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js
 
 nav:
   - Home: index.md

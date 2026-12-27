@@ -1,97 +1,77 @@
 # Projects Blueprint
 
-**Module:** `apps/routes/projects.py` using `APIRouter(prefix="/projects")`
-
-Project catalog for listing and detail pages plus the data shape that drives them.
+`apps/routes/projects.py` defines the catalog router with the prefix
+`/projects`.
 
 ## Routes
 
-| Route | Handler | Description |
-|-------|---------|-------------|
-| `GET /projects/` | `apps.routes.projects.index` | Listing that renders `projects/index.html` with active projects |
-| `GET /projects/info/{slug}/` | `apps.routes.projects.detail` | Detail page rendering `projects/detail.html` for `PROJECTS[slug]` or `404` |
+| Route | Handler | Response |
+| --- | --- | --- |
+| `GET /projects/` | `apps.routes.projects.index` | `projects/index.html` with active projects |
+| `GET /projects/info/{slug}/` | `apps.routes.projects.detail` | `projects/detail.html` or 404 |
+
+`ordered_projects()` returns active projects sorted by `PROJECT_PRIORITY` in
+`apps/data.py`, highest first. Projects without a priority entry sort last. The
+weight is not rendered.
 
 ```python
-# apps/routes/projects.py (trimmed)
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
-from apps.data import PROJECTS
-from apps.templating import templates
-
-router = APIRouter(prefix="/projects")
-
-def ordered_projects() -> list[tuple[str, dict]]:
- return [(slug, p) for slug, p in PROJECTS.items() if p.get("active")]
-
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request):
- return templates.TemplateResponse(request, "projects/index.html", {"projects": ordered_projects()})
-
-@router.get("/info/{slug}/", response_class=HTMLResponse)
-async def detail(request: Request, slug: str):
- project = PROJECTS.get(slug)
- if not project:
- raise HTTPException(status_code=404, detail="Project not found")
- return templates.TemplateResponse(request, "projects/detail.html", {"project": project, "slug": slug})
+    return templates.TemplateResponse(
+        request, "projects/index.html", {"projects": ordered_projects()}
+    )
 ```
-
-## Data Shape
-
-Add a new project by inserting an entry into `PROJECTS` (see README and Getting Started):
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `title` | yes | Display name |
-| `subtitle` | yes | Client / context |
-| `description` | yes | 2-3 sentence summary (list of paragraphs) |
-| `tech` | yes | `{web: [...], mobile: [...]}` tag lists |
-| `features` | no | Bullet list of key features |
-| `status` | no | `operational` / `in progress` / `halted` |
-| `note` | no | Short note under the status tag |
-| `status_reason` | no | Long reason for `halted` |
-| `url` | no | Live site URL (embed with online/offline check) |
-| `github` | no | Source repo link |
-| `image` | no | Path relative to `static/` (detail page) |
-| `links` | no | `[{name, url, icon}]` external links |
-| `buttons` | no | Action buttons |
-| `active` | yes | `true` → appears in listing |
-
-Place preview images at `static/assets/images/<slug>/preview.png` and reference them via `image:`.
-
-`reason:` (freeform) explains *why* the project exists and is shown on detail pages as context.
 
 ## Data Source
 
-`apps/data.py:PROJECTS` is the single source of truth; routes import it. Templates are namespaced `templates/projects/{index,detail,_card}.html` but resolved by the Jinja2 `templates` object from `apps/templating.py`.
+`apps/data.py` contains:
+
+- `PROJECTS`: a dictionary keyed by slug.
+- `PROJECT_CATEGORIES`: display names for the filter chips.
+- `DEFAULT_CATEGORIES`: categories selected on first load.
+- `PROJECT_PRIORITY`: ordering weights.
+
+## Project Fields
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `active` | Yes | `true` includes the project in listings |
+| `categories` | Yes | Keys from `PROJECT_CATEGORIES` |
+| `title` | Yes | Display name |
+| `title_prefix` | No | Small text above the title |
+| `subtitle` | Yes | One-line context |
+| `description` | Yes | String or list of paragraphs |
+| `tech` | Yes | Object with `web`, `mobile` and `lib` tag lists |
+| `features` | No | List of feature bullets |
+| `status` | No | `operational`, `in progress` or `halted` |
+| `status_reason` | No | Short explanation for the status |
+| `note` | No | Note displayed in a callout |
+| `reason` | No | Paragraph shown under "Why it exists" |
+| `url` | No | Live site URL; used for the embed and status check |
+| `github` | No | Repository URL |
+| `image` | No | Path under `static/` shown when there is no live URL |
+| `links` | No | List of `{name, url, icon}` objects |
+| `buttons` | No | List of action button objects |
+| `testing` | No | Credentials table shown on the detail page |
+
+Project links named `Documentation` point to GitHub Pages for public
+repositories. Private repositories have no documentation link because they have
+no public Pages site.
 
 ## Templates
 
-- `apps/projects/templates/projects/index.html` loops `projects` from `ordered_projects()` and includes the `_card.html` partial per entry.
-- `apps/projects/templates/projects/detail.html` shows title, subtitle, description paragraphs, tech tags (via `apps/tags. tech_tag`), features, status, live embed (`url`), and `links` / `buttons`.
-- `apps/templates/base.html` is the parent for both. All routes extend it so layout, nav, and footer stay consistent.
+`projects/index.html` renders the category filter chips and includes
+`projects/_card.html` for each project. The chip script toggles cards using the
+`data-categories` attribute and sets `aria-pressed`.
 
-## Embeds & Links
+`projects/detail.html` renders the live embed when `url` is set and the preview
+image otherwise. It shows status, reason, note, links, features, tech tags,
+testing credentials and buttons. A missing slug returns a rendered 404 page.
 
-- `url:` is rendered as a live iframe/embed on detail pages with an online/offline indicator (checked client-side).
-- `links:` render as `a` tags with FontAwesome icons (`icon:` is the FA class).
-- Only `active: true` projects appear in `ordered_projects()` and on the home page highlights.
+## Adding a Project
 
-## Example Entry
-
-```python
-"my-project": {
- "active": True,
- "title": "My Project",
- "subtitle": "Client or context",
- "description": ["What it does, who it's for.", "Why it was built."],
- "tech": {"web": ["Flask", "Docker"]},
- "features": ["Feature one", "Feature two"],
- "url": "https://my-project.example.com",
- "github": "https://github.com/you/my-project",
- "image": "assets/images/my-project/preview.png",
- "links": [
- {"name": "Admin Panel", "url": "https://my-project.example.com/admin", "icon": "fas fa-shield-alt"},
- ],
- "buttons": [],
-}
-```
+1. Add an entry to `PROJECTS` in `apps/data.py`.
+2. Add the slug to `PROJECT_PRIORITY` when it needs a specific position.
+3. Put a preview image at `static/assets/images/<slug>/preview.png` if the
+   project has no live URL.
+4. Check `/projects/` and `/projects/info/<slug>/`.

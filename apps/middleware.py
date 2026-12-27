@@ -45,13 +45,13 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 _CSP = "; ".join(
     (
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.projectnova.download",
-        "style-src 'self' 'unsafe-inline' https://cdn.projectnova.download "
-        "https://fonts.googleapis.com https://cdnjs.cloudflare.com",
-        "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com "
-        "https://cdn.projectnova.download",
-        "img-src 'self' data: https://cdn.projectnova.download",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
+        "img-src 'self' data:",
         "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
         "frame-src 'self' https://*.projectnova.download",
         "frame-ancestors 'self' https://*.projectnova.download",
     )

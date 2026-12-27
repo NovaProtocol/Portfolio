@@ -1,6 +1,6 @@
-/** Tailwind for Portfolio. The palette comes from the CDN design-language kit
- *  (cdn.projectnova.download/flat/dark), exposed here as `ui-*` utilities so
- *  templates share one set of tokens. */
+/** Tailwind for Portfolio. The palette comes from the local flat dark design
+ *  kit in static/vendor, exposed here as `ui-*` utilities so templates share
+ *  one set of tokens. */
 module.exports = {
   content: ["./apps/**/*.html", "./apps/**/*.py"],
   theme: {

@@ -1,76 +1,60 @@
 # Home Blueprint
 
-**Module:** `apps/routes/home.py` using `APIRouter`
-
-Serves the landing page and the public health probe.
+`apps/routes/home.py` serves the landing page and the health probe.
 
 ## Routes
 
-| Route | Handler | Description |
-|-------|---------|-------------|
-| `GET /` | `apps.routes.home.index` | Renders `home/index.html` with hero, project highlights, and live embeds |
-| `GET /health` | `apps.routes.home.health` | Returns `{"status":"ok"}` JSON for the compose healthcheck and Caddy bypass |
+| Route | Handler | Response |
+| --- | --- | --- |
+| `GET /` | `apps.routes.home.index` | `home/index.html` |
+| `GET /health` | `apps.routes.home.health` | `{"status":"ok"}` |
 
 ```python
-# apps/routes/home.py
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
-from apps.templating import templates
-
 router = APIRouter()
 
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request):
- return templates.TemplateResponse(request, "home/index.html", {})
+    return templates.TemplateResponse(request, "home/index.html", {})
 
 @router.get("/health")
 async def health():
- return {"status": "ok"}
+    return {"status": "ok"}
 ```
 
-## Route Registration
+The home template extends `apps/templates/base.html`, which extends the shared
+shell. It renders the introduction, tech tag groups, education and experience
+sections, and the contact section. Tech tags use `tech_tag()` and the link table
+in `apps/tags.py`.
 
-Registered centrally in `apps/routes/__init__.py` and included in `apps/__init__.py:create_app()` via `app.include_router(router)`.
+The home page loads the local highlight.js copy and the demo scripts in
+`static/js/code-demo/` to animate the code window. There are no external script
+or stylesheet requests.
 
-## Templates
+## Health and Caddy
 
-- `apps/home/templates/home/index.html` extends `apps/templates/base.html` (the shared base all blueprints share).
-- Static helpers from `apps/tags.py` supply clickable tech tags (`tech_tag()` returns a `Markup` anchor when the tag is known in `TAG_LINKS`).
-
-## Caddy Wiring
+Caddy forwards `/health` to `portfolio_main:8000`:
 
 ```caddyfile
 :7011 {
- handle /health {
- reverse_proxy portfolio_main:8000
- }
- handle_path /documentation/* {
- reverse_proxy portfolio_documentation:8005
- }
- handle {
- reverse_proxy portfolio_main:8000
- }
+    handle /health {
+        reverse_proxy portfolio_main:8000
+    }
+    handle {
+        reverse_proxy portfolio_main:8000
+    }
 }
 ```
 
-Gate is at the **wildcard** (`gatekeeper`). Local `Caddyfile` has zero per-app `forward_auth` (see live `caddy/Caddyfile`). `/health` is the liveness probe; wildcard enforces `gatekeeper_token` / `?access_code=` before Caddy proxies.
-
-## Healthcheck
-
-Compose probes the FastAPI container directly (no Caddy hop):
+Compose probes the container directly:
 
 ```yaml
 healthcheck:
- test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
- interval: 30s
- timeout: 5s
- retries: 3
- start_period: 10s
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
 ```
 
-Manual:
+Manual checks:
 
 ```bash
-curl http://127.0.0.1:8000/health # direct (container network)
-curl -i http://127.0.0.1:7011/health # via Caddy, 200
+curl http://127.0.0.1:8000/health
+curl -i http://127.0.0.1:7011/health
 ```

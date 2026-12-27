@@ -11,10 +11,6 @@
 		reverse_proxy portfolio_main:8000
 	}
 
-	handle_path /documentation/* {
-		reverse_proxy portfolio_documentation:8005
-	}
-
 	handle {
 		reverse_proxy portfolio_main:8000
 	}
