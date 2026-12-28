@@ -53,7 +53,7 @@ Templates refer to files with `url_for('static', filename='...')`. The
 | `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
 | `static/vendor/theme.js` | Theme toggle script |
 | `static/js/` | Contact, error and code-demo scripts |
-| `static/assets/images/` | Project and resume images |
+| `static/assets/images/` | Project card previews and resume images |
 
 All of these files are served from the same origin. Templates do not load
 stylesheets, fonts or scripts from external CDNs. The Content-Security-Policy

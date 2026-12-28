@@ -31,7 +31,7 @@
         {% elif project.image %}
         <div style="margin-bottom: 2rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;">
             <img src="{{ url_for('static', filename=project.image) }}"
-                 alt="{{ project.title }} preview"
+                 alt="{{ project.image_alt or (project.title ~ ' preview') }}"
                  style="width: 100%; height: auto; display: block;">
         </div>
         {% endif %}

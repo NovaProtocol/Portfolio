@@ -61,7 +61,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://mower.projectnova.download/",
         "github": "https://github.com/NovaProtocol/MowerPanel",
-        "image": "",
+        "image": "assets/images/projects/lawn-mower-control-panel.jpg",
+        "image_alt": "Automated Lawn Mower control panel showing the dock position map, battery state and station summary",
         "links": [],
         "buttons": [],
     },
@@ -96,6 +97,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://gatekeeper.projectnova.download/",
         "github": "https://github.com/NovaProtocol/GateKeeper",
+        "image": "assets/images/projects/gatekeeper.jpg",
+        "image_alt": "GateKeeper access gate showing the unauthenticated status page",
         "links": [
             {
                 "name": "Documentation",
@@ -132,6 +135,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://portfolio.projectnova.download/",
         "github": "https://github.com/NovaProtocol/Portfolio",
+        "image": "assets/images/projects/portfolio.jpg",
+        "image_alt": "Portfolio home page with the introduction and code editor preview",
         "links": [
             {
                 "name": "Documentation",
@@ -190,6 +195,7 @@ PROJECTS: dict[str, dict] = {
         "url": "https://water-billing-system.projectnova.download/",
         "github": "https://github.com/NovaProtocol/WaterBillingSystem",
         "image": "assets/images/water-billing-system/water-billing-system-preview.png",
+        "image_alt": "Water Billing System landing page with the Cotta Realty headline and billing office sign-in",
         "links": [
             {
                 "name": "Staff Site",
@@ -265,6 +271,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://melereview.projectnova.download/",
         "github": "https://github.com/NovaProtocol/MELEReviewSite",
+        "image": "assets/images/projects/mle-review.jpg",
+        "image_alt": "MELE Review question bank page with subject filters and the sign-in panel",
         "links": [
             {
                 "name": "Documentation",
@@ -304,6 +312,8 @@ PROJECTS: dict[str, dict] = {
         ],
         "url": "https://practiceforge.projectnova.download/",
         "github": "https://github.com/NovaProtocol/PracticeForge",
+        "image": "assets/images/projects/practiceforge.jpg",
+        "image_alt": "PracticeForge problems page with completion, topic and difficulty filters",
         "links": [
             {
                 "name": "Documentation",
@@ -347,6 +357,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://github.projectnova.download/test",
         "github": "https://github.com/NovaProtocol/NovaProtocol",
+        "image": "assets/images/projects/novaprotocol.jpg",
+        "image_alt": "NovaProtocol public asset page with the SVG endpoint cards",
         "links": [
             {
                 "name": "Documentation",
@@ -399,6 +411,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://homelab.projectnova.download/",
         "github": "https://github.com/NovaProtocol/ServerDashboard",
+        "image": "assets/images/projects/host-dashboard.jpg",
+        "image_alt": "Homelab host overview dashboard with processor, memory, GPU, network and temperature cards",
         "links": [],
         "buttons": [],
     },
@@ -433,6 +447,7 @@ PROJECTS: dict[str, dict] = {
         "status": "operational",
         "github": "https://github.com/NovaProtocol/factorio-manager",
         "image": "assets/images/factorio-server/fleet-status.png",
+        "image_alt": "Factorio Multi Server manager showing the fleet, profile and server list",
         "links": [
             {
                 "name": "Documentation",
@@ -504,7 +519,8 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://snake.projectnova.download/",
         "github": "https://github.com/NovaProtocol/snake",
-        "image": "",
+        "image": "assets/images/projects/snake.jpg",
+        "image_alt": "AI Snake matches page with model selectors, the live board and match history",
         "links": [
             {
                 "name": "Documentation",

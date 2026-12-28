@@ -93,9 +93,11 @@ The compiled file is committed, so the container build does not need Node.js.
 ## Adding a Project
 
 Add an entry to `PROJECTS` in `apps/data.py`. Set `active` to `True`, add the
-categories, and list the technology tags. Add a preview image under
-`static/assets/images/` when no live URL is set. Add the slug to
-`PROJECT_PRIORITY` when the default ordering is not right.
+categories, and list the technology tags. Add a 960x600 (16:10) preview image
+under `static/assets/images/projects/` and set `image` and `image_alt`; every
+active project card shows it, and the detail page falls back to it when no live
+URL is set. Add the slug to `PROJECT_PRIORITY` when the default ordering is not
+right.
 
 ```bash
 DEPLOYMENT_TYPE=DEBUG python run.py

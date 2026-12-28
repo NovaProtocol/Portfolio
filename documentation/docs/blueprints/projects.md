@@ -49,7 +49,8 @@ async def index(request: Request):
 | `reason` | No | Paragraph shown under "Why it exists" |
 | `url` | No | Live site URL; used for the embed and status check |
 | `github` | No | Repository URL |
-| `image` | No | Path under `static/` shown when there is no live URL |
+| `image` | Yes for active projects | Path under `static/` for the card preview and the detail fallback |
+| `image_alt` | Yes for active projects | Alt text describing the preview image |
 | `links` | No | List of `{name, url, icon}` objects |
 | `buttons` | No | List of action button objects |
 | `testing` | No | Credentials table shown on the detail page |
@@ -61,8 +62,10 @@ no public Pages site.
 ## Templates
 
 `projects/index.html` renders the category filter chips and includes
-`projects/_card.html` for each project. The chip script toggles cards using the
-`data-categories` attribute and sets `aria-pressed`.
+`projects/_card.html` for each project. Every card starts with a full-width
+16:10 preview banner sourced from `image`, with alt text from `image_alt`. The
+chip script toggles cards using the `data-categories` attribute and sets
+`aria-pressed`.
 
 `projects/detail.html` renders the live embed when `url` is set and the preview
 image otherwise. It shows status, reason, note, links, features, tech tags,
@@ -72,6 +75,7 @@ testing credentials and buttons. A missing slug returns a rendered 404 page.
 
 1. Add an entry to `PROJECTS` in `apps/data.py`.
 2. Add the slug to `PROJECT_PRIORITY` when it needs a specific position.
-3. Put a preview image at `static/assets/images/<slug>/preview.png` if the
-   project has no live URL.
+3. Put a 960x600 (16:10) preview image at
+   `static/assets/images/projects/<slug>.jpg`, then set `image` and
+   `image_alt`. Every active project card requires one.
 4. Check `/projects/` and `/projects/info/<slug>/`.
