@@ -55,6 +55,7 @@
 
 {% block scripts %}
 {{ super() }}
+<script src="{{ url_for('static', filename='js/status.js') }}?v=1"></script>
 <script>
 (function() {
     var chips = document.querySelectorAll('.filter-chip');

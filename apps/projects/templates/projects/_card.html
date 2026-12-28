@@ -33,8 +33,8 @@
                 </div>
                 <div class="flex items-center" style="gap: 0.5rem; flex-shrink: 0;">
                     {% if project.url %}
-                    <span class="status-indicator" data-url="{{ project.url }}" style="font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--text-secondary);">
-                        <span class="status-dot" style="width: 7px; height: 7px; border-radius: 50%; background: #666; display: inline-block;"></span>
+                    <span class="status-indicator" data-url="{{ project.url }}" data-slug="{{ slug }}" title="Checking status" aria-label="Checking status" style="font-size: 0.75rem; display: inline-flex; align-items: center; gap: 0.3rem; color: var(--text-secondary);">
+                        <span class="status-dot" aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #666; display: inline-block;"></span>
                         <span class="status-text">...</span>
                     </span>
                     {% endif %}

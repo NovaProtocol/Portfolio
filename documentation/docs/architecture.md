@@ -10,6 +10,7 @@
 | Templates | Jinja2 through `apps/templating.py`, shared shell in `apps/templates/_shell/base.html` |
 | Static | `static/` mounted at `/static` by `StaticFiles` |
 | Data | `apps/data.py` project catalog, `data/default_resume.json`, `data/overwrite_resume.json` |
+| Status | `apps/status.py` concurrent project URL probes with a short in-memory cache |
 | Proxy | Caddy on `:7011`, loopback publish, reverse proxy to `portfolio_main:8000` |
 | Docs | MkDocs Material sources in `documentation/`, deployed by GitHub Pages Actions |
 
@@ -22,11 +23,12 @@ apps/
 |-- data.py           # PROJECTS, categories, priority
 |-- errors.py         # HTTP, validation and unexpected error handlers
 |-- middleware.py     # RequestIDMiddleware and SecurityHeadersMiddleware
+|-- status.py         # concurrent project URL probes and TTL cache
 |-- tags.py           # technology tag link table
 |-- templating.py     # Jinja2 environment, filters and globals
 |-- routes/
 |   |-- home.py       # / and /health
-|   |-- projects.py   # /projects/ and /projects/info/{slug}/
+|   |-- projects.py   # /projects/, /projects/status and /projects/info/{slug}/
 |   `-- resume.py     # /resume/ and /resume/view
 `-- templates/        # shared shell, error page, per-app templates
 ```
@@ -97,7 +99,10 @@ The resume data is loaded once at import in `apps/routes/resume.py`. It merges
 back to an empty resume if a file is missing or malformed. See
 [Resume Blueprint](blueprints/resume.md).
 
-There is no database, volume or migration. The application is one container.
+`apps/status.py` builds the live project status snapshot. It probes active
+projects with a URL concurrently through `httpx` with a 4 second timeout and
+caches the result in memory for 25 seconds. There is no database, volume or
+migration. The application is one container.
 
 ## Security
 

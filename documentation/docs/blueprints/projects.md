@@ -8,6 +8,7 @@
 | Route | Handler | Response |
 | --- | --- | --- |
 | `GET /projects/` | `apps.routes.projects.index` | `projects/index.html` with active projects |
+| `GET /projects/status` | `apps.routes.projects.project_status` | Cached JSON array of live status probes |
 | `GET /projects/info/{slug}/` | `apps.routes.projects.detail` | `projects/detail.html` or 404 |
 
 `ordered_projects()` returns active projects sorted by `PROJECT_PRIORITY` in
@@ -21,6 +22,34 @@ async def index(request: Request):
         request, "projects/index.html", {"projects": ordered_projects()}
     )
 ```
+
+## Live Status
+
+`apps/status.py` probes every active project with a `url` concurrently, using
+`httpx.AsyncClient` with a 4 second timeout (`PROBE_TIMEOUT_SECONDS`). Any HTTP
+response, including 4xx and 5xx, counts as online; a network error or timeout
+counts as offline. The endpoint takes no URL parameter and probes only URLs from
+`PROJECTS`.
+
+`GET /projects/status` returns a JSON array in project priority order with one
+entry per active project that has a URL:
+
+```json
+[
+  {
+    "slug": "portfolio",
+    "online": true,
+    "status_code": 200,
+    "latency_ms": 142,
+    "checked_at": "2026-12-28T11:22:20.436288+00:00"
+  }
+]
+```
+
+An offline entry has `"online": false` and `"status_code": null`. Snapshots are
+cached in memory for 25 seconds (`STATUS_CACHE_TTL_SECONDS`); concurrent requests
+share one refresh. The response sends `Cache-Control: no-store` so browsers do
+not keep a stale snapshot.
 
 ## Data Source
 
@@ -77,6 +106,13 @@ banner with the same two theme images otherwise. It shows status, reason, note,
 links, features, tech tags, testing credentials and buttons. A missing slug
 returns a rendered 404 page.
 
+Both the card and the detail page render a `.status-indicator` with
+`data-slug` (and `data-url`) around `.status-dot` and `.status-text`, starting at
+`...`. Both pages load `static/js/status.js`. On load and every 30 seconds it
+fetches `/projects/status` and paints each indicator: amber while checking, green
+with `<latency> ms` when online, and red with `Offline` otherwise. It sets the
+indicator's `title` and `aria-label` to the state, HTTP status and check time.
+
 ## Adding a Project
 
 1. Add an entry to `PROJECTS` in `apps/data.py`.
@@ -86,4 +122,5 @@ returns a rendered 404 page.
    `static/assets/images/projects/<slug>-dark.jpg`, then set `image`,
    `image_alt`, `image_dark` and `image_dark_alt`. Every active project card
    requires all four.
-4. Check `/projects/` and `/projects/info/<slug>/` in both light and dark themes.
+4. Check `/projects/` and `/projects/info/<slug>/` in both light and dark themes,
+   and `/projects/status`.

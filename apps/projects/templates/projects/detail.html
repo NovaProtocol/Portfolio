@@ -48,8 +48,8 @@
                 <div class="flex items-center" style="gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.25rem;">
                     <h1 style="font-size: 2.2rem; font-weight: 800; margin: 0;">{% if project.title_prefix %}<span style="display: block; font-size: 0.40em; font-weight: 400; color: var(--text-secondary);">{{ project.title_prefix }}</span>{% endif %}{{ project.title }}</h1>
                     {% if project.url %}
-                    <span class="status-indicator tag" data-url="{{ project.url }}" style="font-size: 0.78rem; display: inline-flex; align-items: center; gap: 0.35rem;">
-                        <span class="status-dot" style="width: 7px; height: 7px; border-radius: 50%; background: #666; display: inline-block;"></span>
+                    <span class="status-indicator tag" data-url="{{ project.url }}" data-slug="{{ slug }}" title="Checking status" aria-label="Checking status" style="font-size: 0.78rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <span class="status-dot" aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #666; display: inline-block;"></span>
                         <span class="status-text">...</span>
                     </span>
                     {% endif %}
@@ -238,4 +238,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 </script>
 
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/status.js') }}?v=1"></script>
 {% endblock %}

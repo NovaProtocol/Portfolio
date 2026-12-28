@@ -52,7 +52,7 @@ Templates refer to files with `url_for('static', filename='...')`. The
 | `static/vendor/font-awesome/6.7.2/` | Font Awesome CSS and webfonts |
 | `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
 | `static/vendor/theme.js` | Theme toggle script |
-| `static/js/` | Contact, error and code-demo scripts |
+| `static/js/` | Contact, error, project status and code-demo scripts |
 | `static/assets/images/` | Project card previews and resume images |
 
 All of these files are served from the same origin. Templates do not load
@@ -114,6 +114,17 @@ section uses the same copy button.
 `CONTACT_EMAIL` is defined once in `apps/config.py` and exposed to templates as
 `contact_email`. The panel styles live in the `head_assets` block of
 `apps/templates/base.html`.
+
+## Project Status Indicators
+
+`projects/_card.html` and `projects/detail.html` render a
+`.status-indicator[data-slug]` with a `.status-dot` and `.status-text` starting
+at `...`. Both pages load `static/js/status.js` (`?v=1`). On load and every 30
+seconds the script fetches `/projects/status` and updates each indicator by slug:
+amber while checking, green with `<latency> ms` when online, red with `Offline`
+when offline. The indicator's `title` and `aria-label` carry the state, HTTP
+status and check time. The endpoint returns the cached probe snapshot and takes
+no URL parameter.
 
 ## Errors
 

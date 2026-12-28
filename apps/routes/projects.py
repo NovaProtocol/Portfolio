@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from apps.data import PROJECT_PRIORITY, PROJECTS
+from apps.status import get_project_statuses
 from apps.templating import templates
 
 router = APIRouter(prefix="/projects")
@@ -18,6 +19,15 @@ def ordered_projects() -> list[tuple[str, dict]]:
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     return templates.TemplateResponse(request, "projects/index.html", {"projects": ordered_projects()})
+
+
+@router.get("/status")
+async def project_status():
+    """Cached online status for every active project with a URL."""
+    return JSONResponse(
+        await get_project_statuses(),
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/info/{slug}/", response_class=HTMLResponse)

@@ -51,6 +51,7 @@ reload in debug mode.
 | `http://127.0.0.1:8000/` | Home page |
 | `http://127.0.0.1:8000/health` | `{"status":"ok"}` |
 | `http://127.0.0.1:8000/projects/` | Project catalog |
+| `http://127.0.0.1:8000/projects/status` | Cached online status JSON for projects with URLs |
 | `http://127.0.0.1:8000/projects/info/snake/` | Project detail example |
 | `http://127.0.0.1:8000/resume/` | Resume hub |
 
@@ -98,7 +99,9 @@ preview images under `static/assets/images/projects/` and set `image`,
 `image_alt`, `image_dark` and `image_dark_alt`; every active project card shows
 both, with CSS choosing one from the page theme, and the detail page falls back
 to them when no live URL is set. Add the slug to `PROJECT_PRIORITY` when the
-default ordering is not right.
+default ordering is not right. Active projects with a `url` automatically appear
+in `/projects/status` and get a live status indicator on the card and detail
+page.
 
 ```bash
 DEPLOYMENT_TYPE=DEBUG python run.py
