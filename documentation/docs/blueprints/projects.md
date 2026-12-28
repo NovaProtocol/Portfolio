@@ -49,8 +49,10 @@ async def index(request: Request):
 | `reason` | No | Paragraph shown under "Why it exists" |
 | `url` | No | Live site URL; used for the embed and status check |
 | `github` | No | Repository URL |
-| `image` | Yes for active projects | Path under `static/` for the card preview and the detail fallback |
-| `image_alt` | Yes for active projects | Alt text describing the preview image |
+| `image` | Yes for active projects | Path under `static/` for the light preview and the detail fallback |
+| `image_alt` | Yes for active projects | Alt text describing the light preview image |
+| `image_dark` | Yes for active projects | Path under `static/` for the dark preview image |
+| `image_dark_alt` | Yes for active projects | Alt text describing the dark preview image |
 | `links` | No | List of `{name, url, icon}` objects |
 | `buttons` | No | List of action button objects |
 | `testing` | No | Credentials table shown on the detail page |
@@ -63,19 +65,25 @@ no public Pages site.
 
 `projects/index.html` renders the category filter chips and includes
 `projects/_card.html` for each project. Every card starts with a full-width
-16:10 preview banner sourced from `image`, with alt text from `image_alt`. The
-chip script toggles cards using the `data-categories` attribute and sets
-`aria-pressed`.
+16:10 preview banner holding two images: `image` with `image_alt` and
+`image_dark` with `image_dark_alt`. Both are 960x600 with `object-fit: cover`,
+`loading="lazy"` and `decoding="async"`. CSS shows the light image by default
+and the dark image under `html[data-theme="dark"]`, so only one is visible at a
+time and no script switches images. The chip script toggles cards using the
+`data-categories` attribute and sets `aria-pressed`.
 
 `projects/detail.html` renders the live embed when `url` is set and the preview
-image otherwise. It shows status, reason, note, links, features, tech tags,
-testing credentials and buttons. A missing slug returns a rendered 404 page.
+banner with the same two theme images otherwise. It shows status, reason, note,
+links, features, tech tags, testing credentials and buttons. A missing slug
+returns a rendered 404 page.
 
 ## Adding a Project
 
 1. Add an entry to `PROJECTS` in `apps/data.py`.
 2. Add the slug to `PROJECT_PRIORITY` when it needs a specific position.
-3. Put a 960x600 (16:10) preview image at
-   `static/assets/images/projects/<slug>.jpg`, then set `image` and
-   `image_alt`. Every active project card requires one.
-4. Check `/projects/` and `/projects/info/<slug>/`.
+3. Put light and dark 960x600 (16:10) preview images at
+   `static/assets/images/projects/<slug>.jpg` and
+   `static/assets/images/projects/<slug>-dark.jpg`, then set `image`,
+   `image_alt`, `image_dark` and `image_dark_alt`. Every active project card
+   requires all four.
+4. Check `/projects/` and `/projects/info/<slug>/` in both light and dark themes.

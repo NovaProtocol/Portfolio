@@ -63,6 +63,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/MowerPanel",
         "image": "assets/images/projects/lawn-mower-control-panel.jpg",
         "image_alt": "Automated Lawn Mower control panel showing the dock position map, battery state and station summary",
+        "image_dark": "assets/images/projects/lawn-mower-control-panel-dark.jpg",
+        "image_dark_alt": "Automated Lawn Mower control panel in dark theme showing the dock position map, battery state and station summary",
         "links": [],
         "buttons": [],
     },
@@ -99,6 +101,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/GateKeeper",
         "image": "assets/images/projects/gatekeeper.jpg",
         "image_alt": "GateKeeper access gate showing the unauthenticated status page",
+        "image_dark": "assets/images/projects/gatekeeper-dark.jpg",
+        "image_dark_alt": "GateKeeper access gate in dark theme showing the unauthenticated status page",
         "links": [
             {
                 "name": "Documentation",
@@ -137,6 +141,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/Portfolio",
         "image": "assets/images/projects/portfolio.jpg",
         "image_alt": "Portfolio home page with the introduction and code editor preview",
+        "image_dark": "assets/images/projects/portfolio-dark.jpg",
+        "image_dark_alt": "Portfolio home page in dark theme with the introduction and code editor preview",
         "links": [
             {
                 "name": "Documentation",
@@ -196,6 +202,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/WaterBillingSystem",
         "image": "assets/images/water-billing-system/water-billing-system-preview.png",
         "image_alt": "Water Billing System landing page with the Cotta Realty headline and billing office sign-in",
+        "image_dark": "assets/images/water-billing-system/water-billing-system-preview-dark.jpg",
+        "image_dark_alt": "Water Billing System landing page in a dark palette with the Cotta Realty headline and call to action",
         "links": [
             {
                 "name": "Staff Site",
@@ -273,6 +281,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/MELEReviewSite",
         "image": "assets/images/projects/mle-review.jpg",
         "image_alt": "MELE Review question bank page with subject filters and the sign-in panel",
+        "image_dark": "assets/images/projects/mle-review-dark.jpg",
+        "image_dark_alt": "MELE Review question bank page in dark theme with subject filters and the sign-in panel",
         "links": [
             {
                 "name": "Documentation",
@@ -314,6 +324,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/PracticeForge",
         "image": "assets/images/projects/practiceforge.jpg",
         "image_alt": "PracticeForge problems page with completion, topic and difficulty filters",
+        "image_dark": "assets/images/projects/practiceforge-dark.jpg",
+        "image_dark_alt": "PracticeForge problems page in dark theme with completion, topic and difficulty filters",
         "links": [
             {
                 "name": "Documentation",
@@ -359,6 +371,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/NovaProtocol",
         "image": "assets/images/projects/novaprotocol.jpg",
         "image_alt": "NovaProtocol public asset page with the SVG endpoint cards",
+        "image_dark": "assets/images/projects/novaprotocol-dark.jpg",
+        "image_dark_alt": "NovaProtocol public asset page in dark theme with the SVG endpoint cards",
         "links": [
             {
                 "name": "Documentation",
@@ -413,6 +427,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/ServerDashboard",
         "image": "assets/images/projects/host-dashboard.jpg",
         "image_alt": "Homelab host overview dashboard with processor, memory, GPU, network and temperature cards",
+        "image_dark": "assets/images/projects/host-dashboard-dark.jpg",
+        "image_dark_alt": "Homelab host overview dashboard in dark theme with processor, memory, GPU, network and temperature cards",
         "links": [],
         "buttons": [],
     },
@@ -448,6 +464,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/factorio-manager",
         "image": "assets/images/factorio-server/fleet-status.png",
         "image_alt": "Factorio Multi Server manager showing the fleet, profile and server list",
+        "image_dark": "assets/images/factorio-server/fleet-status-dark.jpg",
+        "image_dark_alt": "Factorio Multi Server manager in a dark palette showing the fleet, profile and server list",
         "links": [
             {
                 "name": "Documentation",
@@ -521,6 +539,8 @@ PROJECTS: dict[str, dict] = {
         "github": "https://github.com/NovaProtocol/snake",
         "image": "assets/images/projects/snake.jpg",
         "image_alt": "AI Snake matches page with model selectors, the live board and match history",
+        "image_dark": "assets/images/projects/snake-dark.jpg",
+        "image_dark_alt": "AI Snake matches page in dark theme with model selectors, the live board and match history",
         "links": [
             {
                 "name": "Documentation",

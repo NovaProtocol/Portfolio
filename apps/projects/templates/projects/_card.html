@@ -2,10 +2,16 @@
     <div class="ui-card h-full" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: all 0.25s; cursor: pointer;">
         {% if project.image %}
         <div class="project-card-preview" style="width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg-secondary); border-bottom: 1px solid var(--border);">
-            <img src="{{ url_for('static', filename=project.image) }}"
+            <img class="project-preview__img project-preview__img--light"
+                 src="{{ url_for('static', filename=project.image) }}"
                  alt="{{ project.image_alt or (project.title ~ ' preview') }}"
-                 width="960" height="600" loading="lazy" decoding="async"
-                 style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center;">
+                 width="960" height="600" loading="lazy" decoding="async">
+            {% if project.image_dark %}
+            <img class="project-preview__img project-preview__img--dark"
+                 src="{{ url_for('static', filename=project.image_dark) }}"
+                 alt="{{ project.image_dark_alt or project.image_alt or (project.title ~ ' preview') }}"
+                 width="960" height="600" loading="lazy" decoding="async">
+            {% endif %}
         </div>
         {% endif %}
         <div style="padding: 1.75rem;">

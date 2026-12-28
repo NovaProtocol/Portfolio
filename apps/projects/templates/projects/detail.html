@@ -29,10 +29,17 @@
         })();
         </script>
         {% elif project.image %}
-        <div style="margin-bottom: 2rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;">
-            <img src="{{ url_for('static', filename=project.image) }}"
+        <div class="project-detail-preview" style="margin-bottom: 2rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-secondary);">
+            <img class="project-preview__img project-preview__img--light"
+                 src="{{ url_for('static', filename=project.image) }}"
                  alt="{{ project.image_alt or (project.title ~ ' preview') }}"
-                 style="width: 100%; height: auto; display: block;">
+                 width="960" height="600" loading="lazy" decoding="async">
+            {% if project.image_dark %}
+            <img class="project-preview__img project-preview__img--dark"
+                 src="{{ url_for('static', filename=project.image_dark) }}"
+                 alt="{{ project.image_dark_alt or project.image_alt or (project.title ~ ' preview') }}"
+                 width="960" height="600" loading="lazy" decoding="async">
+            {% endif %}
         </div>
         {% endif %}
 
