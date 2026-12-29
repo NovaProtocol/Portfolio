@@ -22,9 +22,7 @@
                             {% if project.title_prefix %}<span style="display: block; font-size: 0.40em; font-weight: 400; color: var(--text-secondary);">{{ project.title_prefix }}</span>{% endif %}{{ project.title }}
                         </h5>
                         {% if project.status %}
-                        {% set status_bg = 'rgba(74,222,128,0.12)' if project.status == 'operational' else ('rgba(251,191,36,0.12)' if project.status == 'in progress' else 'rgba(248,113,113,0.12)') %}
-                        {% set status_fg = '#4ade80' if project.status == 'operational' else ('#fbbf24' if project.status == 'in progress' else '#f87171') %}
-                        <span class="tag" style="background: {{ status_bg }}; color: {{ status_fg }};">{{ project.status | title }}</span>
+                        <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
                         {% endif %}
                     </div>
                     <p style="color: var(--text-secondary); font-size: 0.82rem; margin-bottom: 0;">

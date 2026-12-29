@@ -162,6 +162,23 @@ main,
   background: radial-gradient(circle, var(--ui-info) 0%, transparent 62%);
   transform: translate3d(calc(var(--bg-p, 0) * 12vw), calc(var(--bg-p, 0) * -16vh), 0);
 }
+/* Central scrim over the mechanical layers: gears stay vivid near the viewport
+   edges, while the content column fades toward the theme surface so text keeps
+   contrast in both themes. Fixed to the viewport, independent of parallax. */
+.scroll-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ui-surface) 42%, transparent) 2.5%,
+    color-mix(in srgb, var(--ui-surface) 88%, transparent) 5%,
+    color-mix(in srgb, var(--ui-surface) 88%, transparent) 95%,
+    color-mix(in srgb, var(--ui-surface) 42%, transparent) 97.5%,
+    transparent 100%);
+}
 /* Four parallax layers of mechanical line art. Each layer is taller than the
    viewport and translates at its own rate, so layers slide relative to each
    other across the full page scroll. */
