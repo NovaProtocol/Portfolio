@@ -51,8 +51,9 @@ Templates refer to files with `url_for('static', filename='...')`. The
 | `static/vendor/fonts/` | Inter and JetBrains Mono CSS and font files |
 | `static/vendor/font-awesome/6.7.2/` | Font Awesome CSS and webfonts |
 | `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
+| `static/vendor/animejs/5.1.0/` | Vendored anime.js 5.1.0 bundle and license |
 | `static/vendor/theme.js` | Theme toggle script |
-| `static/js/` | Contact, error, project status and code-demo scripts |
+| `static/js/` | Contact, error, project status, scroll background and code-demo scripts |
 | `static/assets/images/` | Project card previews and resume images |
 
 All of these files are served from the same origin. Templates do not load
@@ -77,7 +78,7 @@ npm run build
 
 This runs `tailwindcss -i ./static/src/input.css -o ./static/css/tailwind.css
 --minify`. The compiled file is committed so the Docker image does not need
-Node.js. `base.html` requests `/static/css/tailwind.css?v=4`; bump the query
+Node.js. `base.html` requests `/static/css/tailwind.css?v=10`; bump the query
 string after rebuilding so browsers fetch the new file.
 
 ## Tags
@@ -102,7 +103,62 @@ the `tech_tag` template global in `apps/templating.py`.
 `static/js/code-demo/engine.js` types and highlights code, `registrar.js`
 collects demos, and `demos.js` runs them in sequence. Each file in
 `static/js/code-demo/demos/` registers one demo. The home template loads the
-local highlight.js script before these files.
+local highlight.js script before these files. `engine.js` supports an instant
+mode used by `demos.js` when `prefers-reduced-motion: reduce` is set; the first
+demo finishes immediately and does not loop. The code pane keeps a rolling
+20-line window with matching line numbers, and the terminal output pane keeps
+the latest output lines that fit in its 120px height (at most 5), dropping the
+top line as new ones arrive.
+
+## Scroll Backdrop and Progress Marks
+
+`static/js/scroll-background.js` is loaded on every page through `base.html`.
+It updates root CSS variables (`--scroll-p` for foreground progress, `--bg-p`
+for the fixed backdrop, `--par-far`, `--par-mid`, `--par-near` and `--par-fore`
+for the four parallax layers) and per-section `--section-p` values on
+`.scroll-section` elements. The script builds the mechanical SVG line art into
+the `.machine-layer--far`, `.machine-layer--mid`, `.machine-layer--near` and
+`.machine-layer--fore` containers provided by `_shell/base.html`: gears, cams,
+springs, slider-crank pistons, linkage arms, belts, pulley blocks, drafting
+marks and schematics fill each layer down the page; running mechanisms move
+with scroll progress while idle parts stay locked. Closed parts render an
+opaque theme-matched `.m-body` fill before their stroke lines, so overlapping
+parts occlude each other instead of stacking ghost linework. A fixed
+theme-surface scrim (`.scroll-bg::after`) dims the backdrop across the 5%-95%
+content column while leaving the outer edges transparent, and the foreground
+overlay keeps its edge-only mask (clear from 4.5% to 95.5%) and unfilled
+silhouettes. The four layers travel 14vh, 34vh, 62vh and 100vh over a full
+scroll, so they slide relative to one another. Per-layer ink alpha and the
+mobile reductions live in `static/src/input.css` next to the scrim gradient.
+Tech chips (`.tag`) and status tags (`.tag--operational`, `.tag--in-progress`,
+`.tag--halted`) use an opaque theme surface and border; light-theme status tags
+use darker ink for 4.5:1 contrast.
+The script freezes the backdrop and machinery at 0.30 under
+`prefers-reduced-motion: reduce`, runs its frame loop on demand from scroll
+events, and stops it while the document is hidden. `_shell/base.html` also
+provides `.scroll-progress`, `.scroll-rail`, `.scroll-bg`, `.scroll-fore` and
+the far-layer `.machine-grid`; styles live in `static/src/input.css`.
+
+`static/src/input.css` also themes native scrollbars. `color-scheme` follows
+`data-theme`, WebKit scrollbars use a 10px transparent track and rounded
+`--ui-primary` thumb, and Firefox gets `scrollbar-width: thin` with the same
+thumb over a transparent track. This covers the page scrollbar, `#terminal-output`
+in the hero code window (which normally fits its rolling 5-line output without
+overflowing), the mobile `.resume-wrap` horizontal scroller and any other
+in-page scroller; the resume iframe documents clip overflow and the project
+preview iframes load remote pages whose own scrollbars are outside the site
+stylesheet.
+
+## Hero Code Window Theme
+
+The hero code window uses a theme-independent dark terminal surface in both
+themes. `static/src/input.css` scopes dark panel tokens on `#code-window`
+(`--code-bg: #0d1117`, `--code-terminal-bg: #0b0f17`, border/text/accent
+tokens, and `color-scheme: dark`), and overrides the highlight.js token
+colours with an accessible light-on-dark palette so every syntax colour meets
+at least 4.5:1 against the code surface. This keeps the inline
+`var(--accent)` / `var(--text-secondary)` demo output lines readable when the
+site is in light theme.
 
 ## Contact Control
 

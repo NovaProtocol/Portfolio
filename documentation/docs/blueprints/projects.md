@@ -99,7 +99,9 @@ no public Pages site.
 `loading="lazy"` and `decoding="async"`. CSS shows the light image by default
 and the dark image under `html[data-theme="dark"]`, so only one is visible at a
 time and no script switches images. The chip script toggles cards using the
-`data-categories` attribute and sets `aria-pressed`.
+`data-categories` attribute and sets `aria-pressed`. A card is hidden on initial
+render when none of its categories is in the default active set
+(`mechanical-engineering`, `software-engineering`).
 
 `projects/detail.html` renders the live embed when `url` is set and the preview
 banner with the same two theme images otherwise. It shows status, reason, note,
