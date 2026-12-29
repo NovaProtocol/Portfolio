@@ -24,3 +24,267 @@
 .container {
   padding-inline: clamp(1.25rem, 5vw, 4rem);
 }
+
+/* Keep the page content above the scroll-reactive background layer. */
+main,
+.ui-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Scroll-reactive backdrop: two soft colour fields and two faint lines that
+   drift with page progress. Kept behind the content and low-contrast.
+   --------------------------------------------------------------------------- */
+.scroll-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scroll-bg__glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.scroll-bg__glow--a {
+  width: 68vmax;
+  height: 68vmax;
+  top: -24vmax;
+  right: -14vmax;
+  opacity: 0.11;
+  background: radial-gradient(circle, var(--ui-primary) 0%, transparent 62%);
+  transform: translate3d(calc(var(--bg-p, 0) * -10vw), calc(var(--bg-p, 0) * 18vh), 0);
+}
+.scroll-bg__glow--b {
+  width: 62vmax;
+  height: 62vmax;
+  bottom: -26vmax;
+  left: -18vmax;
+  opacity: 0.08;
+  background: radial-gradient(circle, var(--ui-info) 0%, transparent 62%);
+  transform: translate3d(calc(var(--bg-p, 0) * 12vw), calc(var(--bg-p, 0) * -16vh), 0);
+}
+/* Four parallax layers of mechanical line art. Each layer is taller than the
+   viewport and translates at its own rate, so layers slide relative to each
+   other across the full page scroll. */
+.machine-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 240vh;
+  pointer-events: none;
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 34%, transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 88%, var(--ui-primary-container));
+  color: var(--machine-ink);
+  will-change: transform;
+}
+/* Depth comes from ink alpha and body tint per layer. Body fills stay opaque so
+   nearer parts occlude farther ones instead of stacking ghost linework. */
+.machine-layer--far {
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 30%, transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 92%, var(--ui-primary-container));
+  transform: translate3d(0, var(--par-far, 0px), 0);
+}
+.machine-layer--mid {
+  --machine-ink: color-mix(in srgb, var(--ui-info) 34%, transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 92%, var(--ui-info));
+  transform: translate3d(0, var(--par-mid, 0px), 0);
+}
+.machine-layer--near {
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 42%, transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 84%, var(--ui-primary-container));
+  transform: translate3d(0, var(--par-near, 0px), 0);
+}
+[data-theme="light"] .machine-layer--far {
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 36%, transparent);
+}
+[data-theme="light"] .machine-layer--mid {
+  --machine-ink: color-mix(in srgb, var(--ui-info) 40%, transparent);
+}
+[data-theme="light"] .machine-layer--near {
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 48%, transparent);
+}
+
+.machine-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, currentColor 42%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, currentColor 42%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, currentColor 78%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, currentColor 78%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 192px 192px, 192px 192px;
+}
+
+/* Foreground overlay above the content, masked clear through the centre column
+   so text and cards stay untouched while edge gear arcs and rulers slide past. */
+.scroll-fore {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.machine-layer--fore {
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 12%, transparent);
+  transform: translate3d(0, var(--par-fore, 0px), 0);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.85) 1.5%, transparent 4.5%, transparent 95.5%, rgba(0, 0, 0, 0.85) 98.5%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.85) 1.5%, transparent 4.5%, transparent 95.5%, rgba(0, 0, 0, 0.85) 98.5%, #000 100%);
+}
+[data-theme="light"] .machine-layer--fore {
+  --machine-ink: color-mix(in srgb, var(--ui-primary) 16%, transparent);
+}
+.fore-ruler {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 240vh;
+  background-image:
+    repeating-linear-gradient(180deg, currentColor 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(180deg, currentColor 0 1px, transparent 1px 120px);
+  background-size: 55% 100%, 100% 100%;
+  background-repeat: repeat-y;
+}
+.fore-ruler--left { left: 0; background-position: left top, left top; }
+.fore-ruler--right { right: 0; background-position: right top, right top; }
+
+.machine-part { position: absolute; pointer-events: none; }
+.machine-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.machine-svg * {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.machine-layer--far .machine-svg * { stroke-width: 1; }
+.machine-layer--mid .machine-svg * { stroke-width: 1.15; }
+.machine-layer--near .machine-svg * { stroke-width: 1.35; }
+.machine-layer--fore .machine-svg * { stroke-width: 1.7; }
+.machine-svg .m-body { fill: var(--machine-body); }
+/* The foreground overlay sits above content, so its silhouettes stay unfilled. */
+.machine-layer--fore .machine-svg .m-body { fill: none; }
+.machine-svg .m-fill { fill: currentColor; stroke: none; }
+.machine-svg .m-dash { stroke-dasharray: 5 5; }
+.machine-svg .m-fine { stroke-width: 0.85; }
+.machine-svg .machine-pawl { stroke: currentColor; }
+
+/* ---------------------------------------------------------------------------
+   Foreground scroll feedback: a hairline progress bar, a minimal desktop rail
+   and section rule progress. No content reveal, no entrance animations.
+   --------------------------------------------------------------------------- */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 120;
+  pointer-events: none;
+}
+.scroll-progress__bar {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--scroll-p, 0));
+  background: linear-gradient(90deg, var(--ui-primary), var(--ui-info));
+  will-change: transform;
+}
+.scroll-rail {
+  position: fixed;
+  top: 50%;
+  right: clamp(14px, 2vw, 30px);
+  width: 1px;
+  height: 140px;
+  z-index: 60;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ui-primary) 22%, transparent);
+}
+.scroll-rail__dot {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--scroll-p, 0) * 100%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ui-primary);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ui-primary) 65%, transparent);
+  will-change: top;
+}
+@media (max-width: 1099px) {
+  .scroll-rail { display: none; }
+}
+
+/* Home sections with a top border carry a thin accent line that fills with
+   scroll position. The border remains for no-JS and reduced motion. */
+.scroll-section { position: relative; }
+.scroll-section::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--section-p, 0));
+  background: linear-gradient(90deg, var(--ui-primary), var(--ui-info));
+  opacity: 0.55;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -3rem;
+  z-index: 200;
+  padding: 0.5rem 0.85rem;
+  border-radius: 6px;
+  background: var(--ui-primary);
+  color: var(--ui-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link { transition: none; }
+  .scroll-bg__glow,
+  .machine-layer,
+  .scroll-rail__dot,
+  .scroll-progress__bar,
+  .scroll-section::before { will-change: auto; }
+}
+
+@media (max-width: 767px) {
+  .scroll-bg::after {
+    background: linear-gradient(90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--ui-surface) 62%, transparent) 2%,
+      color-mix(in srgb, var(--ui-surface) 92%, transparent) 5%,
+      color-mix(in srgb, var(--ui-surface) 92%, transparent) 95%,
+      color-mix(in srgb, var(--ui-surface) 62%, transparent) 98%,
+      transparent 100%);
+  }
+  .machine-layer--far { --machine-ink: color-mix(in srgb, var(--ui-primary) 22%, transparent); }
+  .machine-layer--mid { --machine-ink: color-mix(in srgb, var(--ui-info) 26%, transparent); }
+  .machine-layer--near { --machine-ink: color-mix(in srgb, var(--ui-primary) 32%, transparent); }
+  .machine-layer--fore { --machine-ink: color-mix(in srgb, var(--ui-primary) 10%, transparent); }
+  [data-theme="light"] .machine-layer--far { --machine-ink: color-mix(in srgb, var(--ui-primary) 28%, transparent); }
+  [data-theme="light"] .machine-layer--mid { --machine-ink: color-mix(in srgb, var(--ui-info) 32%, transparent); }
+  [data-theme="light"] .machine-layer--near { --machine-ink: color-mix(in srgb, var(--ui-primary) 38%, transparent); }
+  [data-theme="light"] .machine-layer--fore { --machine-ink: color-mix(in srgb, var(--ui-primary) 12%, transparent); }
+  .machine-part--hide-mobile,
+  .fore-ruler { display: none; }
+  .machine-grid {
+    background-size: 24px 24px, 24px 24px, 144px 144px, 144px 144px;
+  }
+}

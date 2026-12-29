@@ -43,7 +43,7 @@
         <div class="grid-cols-projects" id="projects-grid">
             {% set default_cats = ['mechanical-engineering', 'software-engineering'] %}
             {% for slug, project in projects %}
-            {% set is_hidden = (project.categories | reject('in', default_cats) | list | length) > 0 %}
+            {% set is_hidden = (project.categories | select('in', default_cats) | list | length) == 0 %}
             <div class="min-w-0" data-categories="{{ project.categories | join(' ') }}" {% if is_hidden %}hidden{% endif %}>
                 {% include "projects/_card.html" %}
             </div>

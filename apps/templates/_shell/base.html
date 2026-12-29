@@ -26,6 +26,22 @@
 </head>
 <body {% block body_attrs %}class="{% block body_class %}{% endblock %}"{% endblock %}>
 
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="scroll-progress" aria-hidden="true"><span class="scroll-progress__bar"></span></div>
+<div class="scroll-rail" aria-hidden="true"><span class="scroll-rail__dot"></span></div>
+<div class="scroll-bg" id="scroll-bg" aria-hidden="true">
+  <span class="scroll-bg__glow scroll-bg__glow--a"></span>
+  <span class="scroll-bg__glow scroll-bg__glow--b"></span>
+  <div class="machine-layer machine-layer--far" id="machine-far" data-parallax="far">
+    <div class="machine-grid"></div>
+  </div>
+  <div class="machine-layer machine-layer--mid" id="machine-mid" data-parallax="mid"></div>
+  <div class="machine-layer machine-layer--near" id="machine-near" data-parallax="near"></div>
+</div>
+<div class="scroll-fore" aria-hidden="true">
+  <div class="machine-layer machine-layer--fore" id="machine-fore" data-parallax="fore"></div>
+</div>
+
 <nav class="ui-navbar">
   <div class="ui-navbar__inner">
     {% block lead %}<span class="ui-navbar__lead" aria-hidden="true"></span>{% endblock %}
@@ -42,7 +58,7 @@
 </nav>
 
 {% block layout %}
-<main>
+<main id="main">
   {% block content %}{% endblock %}
 </main>
 {% endblock %}

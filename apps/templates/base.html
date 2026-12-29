@@ -77,4 +77,8 @@
 
 {% block content %}{% endblock %}
 
+{% block scripts_pre %}
+<script src="{{ url_for('static', filename='vendor/animejs/5.1.0/anime.umd.min.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/scroll-background.js') }}?v=5"></script>
+{% endblock %}
 {% block scripts %}<script src="/static/js/error.js"></script><script src="/static/js/contact.js?v=1"></script>{% endblock %}
