@@ -1,5 +1,6 @@
 (function() {
 var weights = [];
+var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 function pickIndex() {
     var demos = Demos.getAll();
@@ -33,6 +34,8 @@ function startRandom() {
         if (i !== idx) weights[i] = Math.min(1, weights[i] + 0.15);
     }
 
+    if (reduced && Engine.setInstant) Engine.setInstant(true);
+
     Engine.clearAll();
     Engine.clearOutput();
     Engine.setCursor(true);
@@ -40,13 +43,16 @@ function startRandom() {
     var p = demos[idx]();
 
     p.then(function() {
-        return Engine.sleep(3000);
-    }).then(function() {
-        startRandom();
+        // Reduced motion keeps the first completed demo on screen instead of
+        // looping, so the code window reads as a static example.
+        if (reduced) return;
+        return Engine.sleep(3000).then(function() {
+            startRandom();
+        });
     }).catch(function(err) {
         if (err !== 'stopped') throw err;
     });
 }
 
-setTimeout(startRandom, 800);
+setTimeout(startRandom, reduced ? 0 : 800);
 })();

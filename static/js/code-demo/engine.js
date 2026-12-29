@@ -7,6 +7,7 @@ var linesEl = document.getElementById('code-lines');
 if (!codeEl) return;
 
 var running = true;
+var instant = false;
 var cursorVisible = true;
 var typedLines = [];
 var currentLine = 0;
@@ -19,7 +20,7 @@ var autocompleteContainer = null;
 var speeds = { q: 10, s: 12, m: 18, f: 24 };
 var fileNameEl = document.getElementById('file-name');
 
-function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+function sleep(ms) { return new Promise(function(r) { if (instant) { r(); return; } setTimeout(r, ms); }); }
 function setCursor(state) { cursorVisible = state; }
 
 function removeAutocomplete() { if (autocompleteContainer) { autocompleteContainer.remove(); autocompleteContainer = null; } }
@@ -46,6 +47,7 @@ function getLine(i) { ensureLines(i + 1); return typedLines[i]; }
 function setLine(i, v) { ensureLines(i + 1); typedLines[i] = v; }
 
 var MAX_VISIBLE = 20;
+var MAX_OUTPUT_LINES = 5;
 
 function render() {
     var total = typedLines.length;
@@ -143,9 +145,25 @@ function moveDown() {
     return Promise.resolve();
 }
 
+function appendOutputLine(div) {
+    outputLines.appendChild(div);
+    while (outputLines.children.length > MAX_OUTPUT_LINES) {
+        outputLines.removeChild(outputLines.firstElementChild);
+    }
+    var pane = outputLines.parentElement;
+    if (pane) {
+        while (outputLines.children.length > 1 && pane.scrollHeight > pane.clientHeight) {
+            outputLines.removeChild(outputLines.firstElementChild);
+        }
+        pane.scrollTop = 0;
+    }
+}
+
 function showOutput(lines) {
     outputLines.replaceChildren();
     outputCursor.style.display = 'none';
+    var pane = outputLines.parentElement;
+    if (pane) pane.scrollTop = 0;
     var chain = Promise.resolve();
     lines.forEach(function(entry) {
         chain = chain.then(function() {
@@ -154,14 +172,19 @@ function showOutput(lines) {
                 var div = document.createElement('div');
                 div.style.color = entry.color || 'var(--text-secondary)';
                 div.textContent = entry.text;
-                outputLines.appendChild(div);
+                appendOutputLine(div);
             });
         });
     });
     return chain;
 }
 
-function clearOutput() { outputLines.replaceChildren(); outputCursor.style.display = 'none'; }
+function clearOutput() {
+    outputLines.replaceChildren();
+    outputCursor.style.display = 'none';
+    var pane = outputLines.parentElement;
+    if (pane) pane.scrollTop = 0;
+}
 
 function clearAll() {
     typedLines = [];
@@ -188,6 +211,7 @@ window.Engine = {
     clearOutput: clearOutput,
     clearAll: clearAll,
     stopCheck: function() { if (!running) return Promise.reject('stopped'); return Promise.resolve(); },
+    setInstant: function(value) { instant = !!value; },
     speeds: speeds,
     setFilename: setFilename,
 };
