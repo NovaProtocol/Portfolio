@@ -488,26 +488,150 @@ html[data-theme="light"] .section-separator {
   background: color-mix(in srgb, var(--ui-primary) 10%, transparent);
 }
 
-/* Home discipline sections and the closing call to action. Plain CSS because
-   the compiled Tailwind is a build artifact and a missing utility class is a
-   silent no-op. */
-.discipline-head { max-width: 760px; margin-bottom: 1.75rem; }
-.discipline-head .section-subtitle { margin-bottom: 0; }
-.discipline-block { margin-bottom: 2rem; }
-.discipline-block:last-child { margin-bottom: 0; }
-.discipline-label { font-family: var(--ui-font-mono); font-size: .72rem; font-weight: 600; line-height: 1; letter-spacing: .16em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 .75rem; }
-.discipline-skills { display: flex; flex-wrap: wrap; gap: .4rem; padding: 1rem 1.15rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
-.discipline-skills .tag { margin: 0; }
-.showcase-more { display: grid; grid-template-columns: 1fr; gap: .85rem; }
-@media (min-width: 768px) { .showcase-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1200px) { .showcase-more { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.showcase-mini { display: flex; flex-direction: column; gap: .4rem; padding: 1rem 1.1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease), transform .2s var(--ui-ease); }
-.showcase-mini:hover { border-color: var(--accent); transform: translateY(-2px); }
-.showcase-mini__top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
-.showcase-mini__title { font-weight: 700; font-size: .98rem; color: var(--text-primary); }
-.showcase-mini__subtitle { color: var(--text-secondary); font-size: .82rem; line-height: 1.5; }
-.showcase-mini__tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
-.showcase-mini__tags .tag { font-size: .68rem; padding: .15rem .5rem; margin: 0; }
+/* Home discipline sections: each discipline carries its own layout
+   (focus, index, grid, spec, banner, split) so no two sections read as the
+   same card grid. Plain CSS because the compiled Tailwind is a build artifact
+   and a missing utility class is a silent no-op. */
+.disc-label { font-family: var(--ui-font-mono); font-size: .7rem; font-weight: 600; line-height: 1; letter-spacing: .16em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 .65rem; }
+.disc-title-row { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.disc-title, .disc-card__title { font-weight: 700; font-size: 1.12rem; color: var(--text-primary); margin: 0; }
+.disc-card__title { font-size: 1.05rem; }
+.disc-sub { color: var(--text-secondary); font-size: .88rem; line-height: 1.55; margin: .35rem 0 0; }
+.disc-kicker { display: inline-block; font-family: var(--ui-font-mono); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: .5rem; }
+.disc-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .65rem; }
+.disc-tags .tag { font-size: .68rem; padding: .15rem .5rem; margin: 0; }
+.disc-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--accent); font-size: .82rem; font-weight: 600; margin-top: .9rem; }
+.disc-media { width: 100%; overflow: hidden; background: var(--bg-secondary); }
+.disc-media .project-preview__img { transition: transform .35s var(--ui-ease); }
+.disc-head { margin-bottom: 1.75rem; }
+.disc-head .section-subtitle { margin-bottom: 0; }
+
+/* Electronics: inline header row with a mono toolset strip, one horizontal
+   feature with the preview on the left and details on the right. */
+.disc-head--focus { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.25rem 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.disc-head--focus .disc-head__main { max-width: 560px; }
+.disc-toolset { min-width: 240px; }
+.disc-toolset .disc-label { margin-bottom: .55rem; }
+.disc-toolset__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-family: var(--ui-font-mono); font-size: .78rem; color: var(--text-secondary); }
+.disc-toolset__list li::before { content: "//"; color: var(--accent); margin-right: .4rem; }
+.disc-focus { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: center; padding: 1.25rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease); }
+@media (min-width: 860px) { .disc-focus { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem; padding: 1.5rem; } }
+.disc-focus:hover { border-color: var(--accent); }
+.disc-media--focus { aspect-ratio: 16 / 10; border: 1px solid var(--border); border-radius: 12px; }
+.disc-focus__body { min-width: 0; }
+.disc-focus__note { color: var(--text-primary); font-size: .86rem; line-height: 1.55; margin: .85rem 0 0; padding-left: .8rem; border-left: 2px solid var(--accent); }
+
+/* Web: split header with the toolkit beside the title, then a numbered
+   compact project index with no images. */
+.disc-head--split { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: end; }
+@media (min-width: 900px) { .disc-head--split { grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 1.5rem 2rem; } }
+.disc-aside .disc-label { margin-bottom: .55rem; }
+.disc-aside__skills { display: flex; flex-wrap: wrap; gap: .35rem; }
+.disc-aside__skills .tag { font-size: .7rem; padding: .15rem .55rem; margin: 0; }
+.disc-index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.disc-index__item { border-bottom: 1px solid var(--border); }
+.disc-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .75rem 1.25rem; padding: 1.1rem .35rem; text-decoration: none; color: inherit; transition: background-color .2s var(--ui-ease); }
+.disc-row__num { font-family: var(--ui-font-mono); font-size: .78rem; color: var(--accent); letter-spacing: .1em; }
+.disc-row__main { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.disc-row__head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.disc-row__title { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
+.disc-row__sub { color: var(--text-secondary); font-size: .84rem; line-height: 1.5; }
+.disc-row__tags { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: flex-end; max-width: 340px; }
+.disc-row__tags .tag { font-size: .68rem; padding: .15rem .5rem; margin: 0; }
+.disc-row__arrow { color: var(--text-secondary); font-size: .8rem; transition: transform .2s var(--ui-ease), color .2s var(--ui-ease); }
+.disc-row:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.disc-row:hover .disc-row__arrow { color: var(--accent); transform: translateX(3px); }
+@media (max-width: 767px) {
+  .disc-row { grid-template-columns: auto minmax(0, 1fr); }
+  .disc-row__tags { grid-column: 1 / -1; justify-content: flex-start; max-width: none; padding-left: 1.9rem; }
+  .disc-row__arrow { display: none; }
+}
+
+/* Backend: stat line in the header, one skill strip, then a two-column media
+   card grid whose odd last card spans the row horizontally. */
+.disc-head--grid { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; }
+.disc-stat { margin: 0; font-family: var(--ui-font-mono); font-size: .78rem; color: var(--text-secondary); white-space: nowrap; }
+.disc-stat__num { color: var(--text-primary); font-weight: 700; font-size: 1.05rem; }
+.disc-stat__sep { color: var(--accent); margin: 0 .4rem; }
+.disc-skills-row { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 1.5rem; }
+.disc-skills-row .tag { margin: 0; }
+.disc-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 720px) { .disc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.disc-card { display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease), transform .2s var(--ui-ease); }
+.disc-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.disc-media--card { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--border); }
+.disc-card__body { padding: 1.15rem 1.25rem 1.25rem; display: flex; flex-direction: column; flex: 1; }
+.disc-card__sub { color: var(--text-secondary); font-size: .85rem; line-height: 1.55; margin: .35rem 0 0; }
+@media (min-width: 720px) {
+  .disc-card:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: stretch; }
+  .disc-card:last-child:nth-child(odd) .disc-media--card { flex: 0 0 42%; width: 42%; aspect-ratio: auto; min-height: 220px; border-bottom: 0; border-right: 1px solid var(--border); }
+  .disc-card:last-child:nth-child(odd) .disc-card__body { justify-content: center; padding: 1.5rem 1.75rem; }
+}
+
+/* Mechanical: accent-bar header with an inline tooling line, a large preview
+   across the top of the card and a two-column detail row beneath it. */
+.disc-head--spec { border-left: 3px solid var(--accent); padding-left: 1.15rem; }
+.disc-tooling { margin: 1rem 0 0; font-family: var(--ui-font-mono); font-size: .78rem; line-height: 1.7; color: var(--text-secondary); }
+.disc-tooling__label { display: inline-block; margin-right: .65rem; color: var(--accent); text-transform: uppercase; letter-spacing: .14em; font-size: .68rem; }
+.disc-spec { display: flex; flex-direction: column; gap: 1.25rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease); }
+@media (min-width: 960px) { .disc-spec { padding: 1.5rem; gap: 1.5rem; } }
+.disc-spec:hover { border-color: var(--accent); }
+.disc-media--spec { aspect-ratio: 16 / 7; border: 1px solid var(--border); border-radius: 12px; }
+@media (max-width: 767px) { .disc-media--spec { aspect-ratio: 16 / 10; } }
+.disc-spec__body { display: grid; grid-template-columns: 1fr; gap: 1.25rem 2rem; }
+@media (min-width: 960px) { .disc-spec__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+.disc-spec__body .disc-label { margin-bottom: .65rem; }
+.disc-spec__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.disc-spec__list li { position: relative; padding-left: 1.15rem; font-size: .85rem; line-height: 1.55; color: var(--text-primary); }
+.disc-spec__list li::before { content: ""; position: absolute; left: 0; top: .48rem; width: 8px; height: 8px; border: 1.5px solid var(--accent); border-radius: 2px; }
+
+/* Machine Learning: centered header and skills, a wide letterbox preview on
+   top of the card and a two-column intro and numbered callout list below. */
+.disc-head--center { text-align: center; max-width: 720px; margin-left: auto; margin-right: auto; }
+.disc-center-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin-top: 1rem; }
+.disc-center-skills .tag { margin: 0; }
+.disc-banner { display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease); }
+.disc-banner:hover { border-color: var(--accent); }
+.disc-media--banner { aspect-ratio: 16 / 6; border-bottom: 1px solid var(--border); }
+@media (max-width: 767px) { .disc-media--banner { aspect-ratio: 16 / 10; } }
+.disc-banner__body { display: grid; grid-template-columns: 1fr; gap: 1.25rem; padding: 1.35rem 1.5rem 1.5rem; }
+@media (min-width: 900px) { .disc-banner__body { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; } }
+.disc-banner__points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7rem; }
+.disc-banner__points li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .65rem; align-items: start; font-size: .85rem; line-height: 1.55; color: var(--text-primary); padding-top: .7rem; border-top: 1px solid var(--border); }
+.disc-banner__points li:first-child { border-top: 0; padding-top: 0; }
+.disc-banner__num { font-family: var(--ui-font-mono); font-size: .7rem; color: var(--accent); letter-spacing: .1em; padding-top: .15rem; }
+
+/* Mobile: bar header, details on the left with the preview on the right
+   (opposite the focus layout), then an indexed platform strip below. */
+.disc-head--bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+.disc-head--bar .section-title { margin: 0; }
+.disc-head--bar .section-subtitle { margin: 0; font-size: .88rem; }
+.disc-split { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: center; padding: 1.25rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease); }
+@media (min-width: 900px) { .disc-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem; padding: 1.5rem; } }
+.disc-split:hover { border-color: var(--accent); }
+.disc-media--split { aspect-ratio: 16 / 10; border: 1px solid var(--border); border-radius: 12px; }
+.disc-split__body { min-width: 0; }
+.disc-split__list { list-style: none; margin: .85rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.disc-split__list li { padding-left: .9rem; border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); font-size: .85rem; line-height: 1.5; color: var(--text-secondary); }
+.disc-platforms { margin-top: 1.5rem; padding-top: 1.15rem; border-top: 1px solid var(--border); }
+.disc-platforms__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.disc-platforms__list li { display: inline-flex; align-items: baseline; gap: .45rem; font-size: .86rem; color: var(--text-primary); }
+.disc-platforms__idx { font-family: var(--ui-font-mono); font-size: .68rem; color: var(--accent); }
+
+.disc-focus:hover .project-preview__img,
+.disc-card:hover .project-preview__img,
+.disc-spec:hover .project-preview__img,
+.disc-banner:hover .project-preview__img,
+.disc-split:hover .project-preview__img { transform: scale(1.025); }
+.disc-focus:focus-visible,
+.disc-card:focus-visible,
+.disc-spec:focus-visible,
+.disc-banner:focus-visible,
+.disc-split:focus-visible,
+.disc-row:focus-visible,
+.showcase-cta__card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Closing call to action. */
 .showcase-cta { display: grid; grid-template-columns: 1fr; gap: 1rem; max-width: 960px; margin: 0 auto; }
 @media (min-width: 900px) { .showcase-cta { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .showcase-cta__card { display: flex; flex-direction: column; gap: .5rem; padding: 1.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease), transform .2s var(--ui-ease); }
@@ -521,8 +645,16 @@ html[data-theme="light"] .section-separator {
 @keyframes showcase-pulse { 50% { opacity: .35; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .showcase-mini, .showcase-cta__card { animation: none; transition: none; }
-  .showcase-mini:hover, .showcase-cta__card:hover { transform: none; }
+  .disc-focus, .disc-card, .disc-spec, .disc-banner, .disc-split,
+  .disc-row, .disc-row__arrow, .disc-media .project-preview__img,
+  .showcase-cta__card { transition: none; }
+  .disc-focus:hover, .disc-card:hover, .disc-spec:hover,
+  .disc-banner:hover, .disc-split:hover { transform: none; }
+  .disc-focus:hover .project-preview__img, .disc-card:hover .project-preview__img,
+  .disc-spec:hover .project-preview__img, .disc-banner:hover .project-preview__img,
+  .disc-split:hover .project-preview__img { transform: none; }
+  .disc-row:hover .disc-row__arrow { transform: none; }
+  .showcase-cta__card:hover { transform: none; }
   .status-dot { animation: none; }
 }
 

@@ -288,11 +288,16 @@ panel open with an unavailable note on HTTP 503 or 404.
 ## Discipline Sections
 
 The home page renders its discipline sections and closing call to action on the
-server. `apps/routes/home.py` supplies the skill lists and active projects, and
-the template reuses the `.showcase-more` grid and `.showcase-mini` project row
-styles from `static/src/input.css`. No JavaScript is required to read the
-sections, and the card hover transitions are disabled under
-`prefers-reduced-motion: reduce`.
+server. `apps/routes/home.py` supplies the skill lists, layouts and active
+projects, and `home/index.html` includes one `home/_discipline_<layout>.html`
+partial per section (`focus`, `index`, `grid`, `spec`, `banner`, `split`). The
+layout styles live in `static/src/input.css` beside the closing CTA styles: the
+`disc-head--*` header variants, the `disc-focus`, `disc-index`, `disc-grid`,
+`disc-spec`, `disc-banner` and `disc-split` blocks, the shared `disc-media`
+preview wrapper and the `disc-row`, `disc-card` and `disc-platforms` pieces. No
+JavaScript is required to read the sections, and the hover transitions and
+preview zoom are disabled under `prefers-reduced-motion: reduce`. The compiled
+Tailwind stylesheet is versioned in `apps/templates/base.html`.
 
 ## Navigation Active State
 

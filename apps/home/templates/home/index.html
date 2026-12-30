@@ -170,47 +170,15 @@
 </section>
 
 {% for discipline in disciplines %}
-<section id="{{ discipline.slug }}" class="scroll-section" data-scene="{{ discipline.scene }}" data-scene-index="{{ discipline.index }}" data-scene-label="{{ discipline.title }}">
+<section id="{{ discipline.slug }}" class="scroll-section discipline discipline--{{ discipline.layout }}"
+         data-scene="{{ discipline.scene }}" data-scene-index="{{ discipline.index }}"
+         data-scene-label="{{ discipline.title }}" data-layout="{{ discipline.layout }}">
     <div class="section-separator" data-separator="{{ discipline.slug }}" data-separator-index="{{ discipline.index }}" data-separator-label="{{ discipline.title }}" aria-hidden="true">
         <span class="section-separator__index">{{ discipline.index }}</span>
         <span class="section-separator__label">{{ discipline.title }}</span>
     </div>
     <div class="container mx-auto px-4">
-        <div class="discipline-head">
-            <h2 class="section-title">{{ discipline.title }}</h2>
-            <p class="section-subtitle">{{ discipline.summary }}</p>
-        </div>
-        <div class="discipline-block">
-            <h3 class="discipline-label">Skills</h3>
-            <div class="discipline-skills">
-                {% for skill in discipline.skills %}
-                {{ tech_tag(skill) }}
-                {% endfor %}
-            </div>
-        </div>
-        <div class="discipline-block">
-            <h3 class="discipline-label">Projects</h3>
-            <div class="showcase-more">
-                {% for item in discipline.projects %}
-                <a class="showcase-mini" href="{{ url_for('projects_blueprint.detail', slug=item.slug) }}">
-                    <span class="showcase-mini__top">
-                        <span class="showcase-mini__title">{{ item.project.title }}</span>
-                        {% if item.project.status %}
-                        <span class="tag tag--status tag--{{ item.project.status | replace(' ', '-') }}">{{ item.project.status | title }}</span>
-                        {% endif %}
-                    </span>
-                    <span class="showcase-mini__subtitle">{{ item.project.subtitle }}</span>
-                    {% if item.tags %}
-                    <span class="showcase-mini__tags">
-                        {% for tech in item.tags %}
-                        <span class="tag">{{ tech }}</span>
-                        {% endfor %}
-                    </span>
-                    {% endif %}
-                </a>
-                {% endfor %}
-            </div>
-        </div>
+        {% include "home/_discipline_" ~ discipline.layout ~ ".html" %}
     </div>
 </section>
 {% endfor %}

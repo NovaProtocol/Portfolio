@@ -1,0 +1,42 @@
+<div class="disc-head disc-head--split">
+    <div class="disc-head__main">
+        <h2 class="section-title">{{ discipline.title }}</h2>
+        <p class="section-subtitle">{{ discipline.summary }}</p>
+    </div>
+    <div class="disc-aside">
+        <h3 class="disc-label">Toolkit</h3>
+        <div class="disc-aside__skills">
+            {% for skill in discipline.skills %}
+            {{ tech_tag(skill) }}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<h3 class="disc-label">Project index</h3>
+<ol class="disc-index">
+    {% for item in discipline.projects %}
+    {% set project = item.project %}
+    <li class="disc-index__item">
+        <a class="disc-row" href="{{ url_for('projects_blueprint.detail', slug=item.slug) }}">
+            <span class="disc-row__num">{{ "%02d" | format(loop.index) }}</span>
+            <span class="disc-row__main">
+                <span class="disc-row__head">
+                    <span class="disc-row__title">{{ project.title }}</span>
+                    {% if project.status %}
+                    <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
+                    {% endif %}
+                </span>
+                <span class="disc-row__sub">{{ project.subtitle }}</span>
+            </span>
+            {% if item.tags %}
+            <span class="disc-row__tags">
+                {% for tech in item.tags %}
+                <span class="tag">{{ tech }}</span>
+                {% endfor %}
+            </span>
+            {% endif %}
+            <i class="fas fa-arrow-right disc-row__arrow" aria-hidden="true"></i>
+        </a>
+    </li>
+    {% endfor %}
+</ol>

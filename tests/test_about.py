@@ -213,6 +213,48 @@ def test_home_has_discipline_sections_and_no_resume_sections(home: str) -> None:
         assert f'>{heading}</h2>' not in home
 
 
+LAYOUT_SIGNATURES = {
+    "focus": ("disc-head--focus", "disc-toolset__list", "disc-focus"),
+    "index": ("disc-head--split", "disc-aside__skills", "disc-index"),
+    "grid": ("disc-head--grid", "disc-stat", "disc-grid"),
+    "spec": ("disc-head--spec", "disc-tooling", "disc-spec__list"),
+    "banner": ("disc-head--center", "disc-center-skills", "disc-banner__points"),
+    "split": ("disc-head--bar", "disc-platforms__list", "disc-split__list"),
+}
+
+
+def test_home_discipline_sections_have_distinct_layouts(home: str) -> None:
+    from apps.routes.home import DISCIPLINES
+
+    layouts = [discipline["layout"] for discipline in DISCIPLINES]
+    assert len(set(layouts)) == len(layouts) == 6
+    assert set(layouts) == set(LAYOUT_SIGNATURES)
+
+    for discipline in DISCIPLINES:
+        layout = discipline["layout"]
+        section = section_html(home, discipline["slug"])
+        assert f'discipline--{layout}"' in section
+        assert f'data-layout="{layout}"' in section
+        header, detail, block = LAYOUT_SIGNATURES[layout]
+        assert header in section
+        assert detail in section
+        assert block in section
+        for other, (other_header, other_detail, other_block) in LAYOUT_SIGNATURES.items():
+            if other == layout:
+                continue
+            for marker in (other_header, other_detail, other_block):
+                assert marker not in section, f"{marker} leaked into {discipline['slug']}"
+
+    # Only the web index layout lists projects without screenshots.
+    assert "<img" not in section_html(home, "web")
+    for slug in ("electronics", "backend", "mechanical", "ml", "mobile"):
+        assert "<img" in section_html(home, slug)
+    # The backend grid has three projects, the web index has four rows.
+    assert section_html(home, "web").count('class="disc-row"') == 4
+    assert section_html(home, "backend").count('class="disc-card"') == 3
+    assert section_html(home, "ml").count('class="disc-banner"') == 1
+
+
 def test_home_discipline_sections_list_skills_and_projects(home: str, client) -> None:
     from apps.routes.home import DISCIPLINES
 
@@ -220,11 +262,8 @@ def test_home_discipline_sections_list_skills_and_projects(home: str, client) ->
         section = section_html(home, discipline["slug"])
         assert f'<h2 class="section-title">{html.escape(discipline["title"])}</h2>' in section
         assert html.escape(discipline["summary"]) in section
-        assert '<h3 class="discipline-label">Skills</h3>' in section
-        assert '<h3 class="discipline-label">Projects</h3>' in section
         for skill in discipline["skills"]:
             assert html.escape(skill) in section
-        assert section.count('class="showcase-mini"') == len(discipline["projects"])
         for item in discipline["projects"]:
             project = PROJECTS[item["slug"]]
             assert project["title"] in section
@@ -232,11 +271,39 @@ def test_home_discipline_sections_list_skills_and_projects(home: str, client) ->
             assert f'href="/projects/info/{item["slug"]}/"' in section
             for tag in item["tags"]:
                 assert html.escape(tag) in section
+            for line in item.get("highlights", []):
+                assert html.escape(line) in section
             assert client.get(f"/projects/info/{item['slug']}/").status_code == 200
 
+    assert section_html(home, "electronics").count('class="disc-focus"') == 1
+    assert section_html(home, "mechanical").count('class="disc-spec"') == 1
+    assert section_html(home, "mobile").count('class="disc-split"') == 1
+    assert 'class="disc-stat"' in section_html(home, "backend")
+    assert 'class="disc-row" href="/projects/info/' in section_html(home, "web")
+    assert 'class="disc-toolset__list"' in section_html(home, "electronics")
     assert "/static/js/showcase.js" not in home
     assert "/static/js/status.js" not in home
-    assert home.count('class="showcase-card"') == 0
+    assert 'class="showcase-mini"' not in home
+    assert 'class="showcase-more"' not in home
+
+
+def test_home_projects_sit_under_one_main_discipline(home: str) -> None:
+    from apps.routes.home import DISCIPLINES
+
+    active = {slug for slug, project in PROJECTS.items() if project.get("active")}
+    counts: dict[str, int] = {}
+    for discipline in DISCIPLINES:
+        for item in discipline["projects"]:
+            counts[item["slug"]] = counts.get(item["slug"], 0) + 1
+    assert set(counts) == active
+    repeated = sorted(slug for slug, count in counts.items() if count > 1)
+    assert repeated == ["water-billing-system"]
+    assert counts["water-billing-system"] == 2
+    assert sum(counts.values()) == len(active) + 1
+    assert all(count <= 2 for count in counts.values())
+    # The NFC meter reader is the one project that fits two sections.
+    assert "water-billing-system" in {item["slug"] for item in DISCIPLINES[0]["projects"]}
+    assert "water-billing-system" in {item["slug"] for item in DISCIPLINES[-1]["projects"]}
 
 
 def test_home_discipline_skills_and_tags_come_from_real_data(home: str) -> None:
@@ -260,6 +327,9 @@ def test_home_discipline_skills_and_tags_come_from_real_data(home: str) -> None:
             tech = [name for group in (project.get("tech") or {}).values() for name in group]
             for tag in item["tags"]:
                 assert tag in tech, f"{tag} is not in {item['slug']} tech data"
+            features = project.get("features") or []
+            for line in item.get("highlights", []):
+                assert line in features, f"{line!r} is not a feature of {item['slug']}"
 
     assert "React Native" in home
     assert "NFC (NTAG215)" in home

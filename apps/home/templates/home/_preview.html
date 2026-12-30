@@ -1,0 +1,15 @@
+{% set project = item.project %}
+<div class="disc-media {{ media_class | default('') }}">
+    {% if project.image %}
+    <img class="project-preview__img project-preview__img--light"
+         src="{{ url_for('static', filename=project.image) }}"
+         alt="{{ project.image_alt or (project.title ~ ' preview') }}"
+         width="960" height="600" loading="lazy" decoding="async">
+    {% if project.image_dark %}
+    <img class="project-preview__img project-preview__img--dark"
+         src="{{ url_for('static', filename=project.image_dark) }}"
+         alt="{{ project.image_dark_alt or project.image_alt or (project.title ~ ' preview') }}"
+         width="960" height="600" loading="lazy" decoding="async">
+    {% endif %}
+    {% endif %}
+</div>

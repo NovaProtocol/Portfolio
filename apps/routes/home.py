@@ -8,17 +8,21 @@ from apps.templating import templates
 
 router = APIRouter()
 
-# Discipline sections shown on the home page after the hero. Skills come from the
-# resume skill groups; project tags are picked from each project's own tech data
-# in apps/data.py so the same project can appear under each discipline it fits.
+# Discipline sections shown on the home page after the hero. Each section has
+# its own layout and its own project set: a project is listed under the
+# discipline it fits best, and only Water Billing System appears twice because
+# the NFC meter reader is both a hardware integration and a mobile app. Skills
+# come from the resume skill groups; tags and highlights are selected from each
+# project's own data in apps/data.py.
 DISCIPLINES: list[dict] = [
     {
         "slug": "electronics",
         "title": "Electronics",
         "scene": "electronics",
+        "layout": "focus",
         "summary": (
-            "Sensors, microcontrollers and hardware integration, from NFC tags "
-            "to machine telemetry."
+            "Sensors, microcontrollers and hardware integration, from NFC meter "
+            "tags to offline field readers."
         ),
         "skills": [
             "Arduino",
@@ -31,15 +35,11 @@ DISCIPLINES: list[dict] = [
         "projects": [
             {
                 "slug": "water-billing-system",
-                "tags": ["NFC (NTAG215)", "React Native", "SQLite"],
-            },
-            {
-                "slug": "host-dashboard",
-                "tags": ["/proc", "/sys", "hwmon"],
-            },
-            {
-                "slug": "lawn-mower-control-panel",
-                "tags": ["LiFePO4 energy modelling", "Six-wheel independent steering"],
+                "tags": ["NFC (NTAG215)", "SQLite"],
+                "highlights": [
+                    "Offline-first React Native meter reading app with tamper-proof "
+                    "NFC meter tags",
+                ],
             },
         ],
     },
@@ -47,6 +47,7 @@ DISCIPLINES: list[dict] = [
         "slug": "web",
         "title": "Web Development",
         "scene": "web",
+        "layout": "index",
         "summary": "Interfaces, dashboards and SVG asset endpoints served from self-hosted stacks.",
         "skills": [
             "JavaScript",
@@ -63,14 +64,6 @@ DISCIPLINES: list[dict] = [
                 "tags": ["MathQuill", "math.js", "Caddy"],
             },
             {
-                "slug": "factorio-server",
-                "tags": ["React", "Go"],
-            },
-            {
-                "slug": "snake",
-                "tags": ["React", "TypeScript", "Web Workers"],
-            },
-            {
                 "slug": "portfolio",
                 "tags": ["Jinja2", "Caddy", "Cloudflare Tunnel"],
             },
@@ -78,12 +71,17 @@ DISCIPLINES: list[dict] = [
                 "slug": "novaprotocol",
                 "tags": ["svgwrite", "FastAPI"],
             },
+            {
+                "slug": "factorio-server",
+                "tags": ["React", "Go"],
+            },
         ],
     },
     {
         "slug": "backend",
         "title": "Backend & Infrastructure",
         "scene": "backend",
+        "layout": "grid",
         "summary": "APIs, databases, containers and the proxy layer in front of them.",
         "skills": [
             "FastAPI",
@@ -100,28 +98,16 @@ DISCIPLINES: list[dict] = [
         ],
         "projects": [
             {
-                "slug": "water-billing-system",
-                "tags": ["FastAPI", "MySQL 8.4", "Docker"],
-            },
-            {
                 "slug": "gatekeeper",
                 "tags": ["FastAPI", "SQLAlchemy", "Caddy"],
-            },
-            {
-                "slug": "host-dashboard",
-                "tags": ["FastAPI", "Docker", "Cloudflare Tunnel"],
             },
             {
                 "slug": "practiceforge",
                 "tags": ["Flask", "MySQL 8.4", "Bubblewrap"],
             },
             {
-                "slug": "portfolio",
-                "tags": ["FastAPI", "Granian", "Jinja2"],
-            },
-            {
-                "slug": "novaprotocol",
-                "tags": ["FastAPI", "Caddy", "Docker"],
+                "slug": "host-dashboard",
+                "tags": ["FastAPI", "Docker", "Cloudflare Tunnel"],
             },
         ],
     },
@@ -129,6 +115,7 @@ DISCIPLINES: list[dict] = [
         "slug": "mechanical",
         "title": "Mechanical Engineering",
         "scene": "mechanical",
+        "layout": "spec",
         "summary": "Machine design, fabrication and analysis.",
         "skills": [
             "AutoCAD",
@@ -146,10 +133,14 @@ DISCIPLINES: list[dict] = [
                     "Rocker-bogie suspension",
                     "LiFePO4 energy modelling",
                 ],
-            },
-            {
-                "slug": "mle-review",
-                "tags": ["MathQuill", "math.js"],
+                "highlights": [
+                    "Two LiFePO4 packs: the array charges the station pack, and the "
+                    "station pack charges the machine when it is home",
+                    "Load built from the motors actually commanded on, so the pack "
+                    "drains by exactly what is drawing on it",
+                    "Runs in real time, so a machine moving at 1 m/s covers 1 m per "
+                    "second on the map",
+                ],
             },
         ],
     },
@@ -157,6 +148,7 @@ DISCIPLINES: list[dict] = [
         "slug": "ml",
         "title": "Machine Learning",
         "scene": "ml",
+        "layout": "banner",
         "summary": "Models trained and run in the browser.",
         "skills": [
             "PyTorch",
@@ -170,6 +162,14 @@ DISCIPLINES: list[dict] = [
             {
                 "slug": "snake",
                 "tags": ["jax-js", "Reinforcement learning", "ONNX Runtime"],
+                "highlights": [
+                    "Build the network as a graph: convolution, pooling, dense and "
+                    "activation blocks, connected on a canvas",
+                    "Write the loss as a reward program: typed blocks for eating, "
+                    "dying, open space and distance, with a live value range",
+                    "Training runs in your browser on jax-js, spread across a pool "
+                    "of workers, one lane per CPU core",
+                ],
             },
         ],
     },
@@ -177,6 +177,7 @@ DISCIPLINES: list[dict] = [
         "slug": "mobile",
         "title": "Mobile",
         "scene": "mobile",
+        "layout": "split",
         "summary": "Offline-first field apps for phones and tablets.",
         "skills": [
             "React Native",
@@ -189,6 +190,12 @@ DISCIPLINES: list[dict] = [
             {
                 "slug": "water-billing-system",
                 "tags": ["React Native", "Expo", "NFC (NTAG215)"],
+                "highlights": [
+                    "Offline-first React Native meter reading app with tamper-proof "
+                    "NFC meter tags",
+                    "Role-scoped API: each portal and app only reaches the "
+                    "endpoints its users need",
+                ],
             },
         ],
     },
@@ -211,12 +218,15 @@ def _discipline_context() -> dict:
                 "slug": item["slug"],
                 "project": project,
                 "tags": item["tags"],
+                "highlights": item.get("highlights", []),
             })
         index = offset + 2
         disciplines.append({
             **discipline,
             "index": f"{index:02d}",
             "projects": projects,
+            "project_count": f"{len(projects):02d}",
+            "skill_count": f"{len(discipline['skills']):02d}",
         })
     return {
         "disciplines": disciplines,

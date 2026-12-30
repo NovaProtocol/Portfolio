@@ -1,0 +1,45 @@
+<div class="disc-head disc-head--center">
+    <h2 class="section-title">{{ discipline.title }}</h2>
+    <p class="section-subtitle">{{ discipline.summary }}</p>
+    <div class="disc-center-skills">
+        {% for skill in discipline.skills %}
+        {{ tech_tag(skill) }}
+        {% endfor %}
+    </div>
+</div>
+{% for item in discipline.projects %}
+{% set project = item.project %}
+<a class="disc-banner" href="{{ url_for('projects_blueprint.detail', slug=item.slug) }}">
+    {% set media_class = "disc-media--banner" %}
+    {% include "home/_preview.html" %}
+    <div class="disc-banner__body">
+        <div class="disc-banner__intro">
+            <div class="disc-title-row">
+                <h3 class="disc-title">{{ project.title }}</h3>
+                {% if project.status %}
+                <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
+                {% endif %}
+            </div>
+            <p class="disc-sub">{{ project.subtitle }}</p>
+            {% if item.tags %}
+            <div class="disc-tags">
+                {% for tech in item.tags %}
+                <span class="tag">{{ tech }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <span class="disc-link">View project <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+        </div>
+        {% if item.highlights %}
+        <ol class="disc-banner__points">
+            {% for line in item.highlights %}
+            <li>
+                <span class="disc-banner__num">{{ "%02d" | format(loop.index) }}</span>
+                <span>{{ line }}</span>
+            </li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+    </div>
+</a>
+{% endfor %}
