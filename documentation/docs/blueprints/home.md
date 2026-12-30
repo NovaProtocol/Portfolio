@@ -119,10 +119,12 @@ foreground scroll feedback:
   the four `.machine-layer` elements and the foreground progress marks, with no
   root custom property writes or per-frame layout reads. `_shell/base.html`
   provides one continuous backdrop and foreground host: `#scroll-bg` holds the
-  two soft radial glows plus the fixed far, mid and near `.machine-layer`
-  elements, and `#scroll-fore` holds the fixed foreground `.machine-layer`. The
-  same layer elements stay in place across every section and page; sections do
-  not mount or clip their own scenes. Closed parts (gears, cams, pulleys,
+  two soft radial glows, and `#scroll-fore` is the foreground host. On load the
+  script mounts the fixed far, mid and near `.machine-layer` elements inside
+  `#scroll-bg` and the fixed foreground `.machine-layer` inside `#scroll-fore`,
+  with a `.machine-grid` in the far layer. The same layer elements stay in
+  place across every section and page; sections do not mount or clip their own
+  scenes. Closed parts (gears, cams, pulleys,
   wheels, pistons, pivot blocks and plates) carry an opaque theme-matched
   `.m-body` fill behind their strokes, so nearer parts occlude farther ones. A
   theme-surface scrim covers the content column between 5% and 95% of the

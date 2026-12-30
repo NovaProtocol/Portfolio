@@ -35,13 +35,30 @@
     var glowA = bg.querySelector('.scroll-bg__glow--a');
     var glowB = bg.querySelector('.scroll-bg__glow--b');
 
+    function mountLayer(host, name) {
+        var el = document.getElementById('machine-' + name);
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'machine-' + name;
+            el.className = 'machine-layer machine-layer--' + name;
+            el.dataset.parallax = name;
+            host.appendChild(el);
+        }
+        if (name === 'far' && !el.querySelector('.machine-grid')) {
+            var grid = document.createElement('div');
+            grid.className = 'machine-grid';
+            el.appendChild(grid);
+        }
+        return el;
+    }
+
     /* Travel in viewport-heights over a full scroll. Each layer moves by its
        own rate so layers slide relative to one another. */
     var LAYERS = [
-        { name: 'far', travel: 14, el: document.getElementById('machine-far') },
-        { name: 'mid', travel: 34, el: document.getElementById('machine-mid') },
-        { name: 'near', travel: 62, el: document.getElementById('machine-near') },
-        { name: 'fore', travel: 100, el: document.getElementById('machine-fore') }
+        { name: 'far', travel: 14, el: mountLayer(bg, 'far') },
+        { name: 'mid', travel: 34, el: mountLayer(bg, 'mid') },
+        { name: 'near', travel: 62, el: mountLayer(bg, 'near') },
+        { name: 'fore', travel: 100, el: mountLayer(foreRoot, 'fore') }
     ];
     var layerTranslate = { far: 0, mid: 0, near: 0, fore: 0 };
 

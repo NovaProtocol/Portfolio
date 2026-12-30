@@ -123,10 +123,12 @@ directly to the two `.scroll-bg` glows, the four `.machine-layer` elements and
 the foreground progress bar and rail dot. There are no per-frame
 `getBoundingClientRect` calls, root custom property writes or requestAnimationFrame
 delay. `_shell/base.html` provides one continuous backdrop and foreground host:
-`#scroll-bg` contains the two soft radial glows plus the fixed far, mid and
-near `.machine-layer` elements, and `#scroll-fore` contains the fixed foreground
-`.machine-layer`. The same four layer elements stay in place across every
-section; the page does not create per-section scenes or clip sections. The
+`#scroll-bg` contains the two soft radial glows and `#scroll-fore` is the
+foreground host; on load the script mounts the fixed far, mid and near
+`.machine-layer` elements inside `#scroll-bg` and the fixed foreground
+`.machine-layer` inside `#scroll-fore`, with the `.machine-grid` in the far
+layer. The same four layer elements stay in place across every section; the
+page does not create per-section scenes or clip sections. The
 layers carry inline SVG mechanical art and a far-layer `.machine-grid`
 blueprint grid: gears, cams, springs, slider-crank pistons, linkage arms, belts,
 pulley blocks, drafting marks, schematics and rulers. Running mechanisms move
