@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<section style="min-height: calc(100vh - 70px); display: flex; align-items: center; padding: 4rem 0;">
+<section id="hero" class="scroll-section scroll-section--hero" data-scene="hero" data-scene-index="01" data-scene-label="Home" style="min-height: calc(100vh - 70px); display: flex; align-items: center; padding: 4rem 0;">
     <div class="container mx-auto px-4">
         <div class="hero-grid grid lg:grid-cols-2 gap-8 items-center">
             <svg class="hero-arrow" id="hero-arrow" aria-hidden="true" focusable="false">
@@ -169,7 +169,13 @@
     </div>
 </section>
 
-<section id="bio" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="bio" class="scroll-section" data-scene="about" data-scene-index="02" data-scene-label="About" style="padding: 5rem 0;">
+    <div class="section-separator" data-separator="about" data-separator-index="02" data-separator-label="About" aria-hidden="true">
+        <span class="section-separator__line"></span>
+        <span class="section-separator__ticks"></span>
+        <span class="section-separator__index">02</span>
+        <span class="section-separator__label">About</span>
+    </div>
     <div class="container mx-auto px-4">
         <div class="flex justify-center">
             <div class="w-full max-w-3xl">
@@ -187,7 +193,13 @@
     </div>
 </section>
 
-<section id="skills" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="skills" class="scroll-section" data-scene="skills" data-scene-index="03" data-scene-label="Skills" style="padding: 5rem 0;">
+    <div class="section-separator" data-separator="skills" data-separator-index="03" data-separator-label="Skills" aria-hidden="true">
+        <span class="section-separator__line"></span>
+        <span class="section-separator__ticks"></span>
+        <span class="section-separator__index">03</span>
+        <span class="section-separator__label">Skills</span>
+    </div>
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Skills</h2>
         <p class="section-subtitle" style="text-align: center;">Technologies I work with</p>
@@ -286,7 +298,13 @@
     </div>
 </section>
 
-<section id="education" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="education" class="scroll-section" data-scene="education" data-scene-index="04" data-scene-label="Education" style="padding: 5rem 0;">
+    <div class="section-separator" data-separator="education" data-separator-index="04" data-separator-label="Education" aria-hidden="true">
+        <span class="section-separator__line"></span>
+        <span class="section-separator__ticks"></span>
+        <span class="section-separator__index">04</span>
+        <span class="section-separator__label">Education</span>
+    </div>
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Education</h2>
         <p class="section-subtitle" style="text-align: center;">My academic background</p>
@@ -310,7 +328,13 @@
     </div>
 </section>
 
-<section id="experience" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="experience" class="scroll-section" data-scene="experience" data-scene-index="05" data-scene-label="Experience" style="padding: 5rem 0;">
+    <div class="section-separator" data-separator="experience" data-separator-index="05" data-separator-label="Experience" aria-hidden="true">
+        <span class="section-separator__line"></span>
+        <span class="section-separator__ticks"></span>
+        <span class="section-separator__index">05</span>
+        <span class="section-separator__label">Experience</span>
+    </div>
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Experience</h2>
         <p class="section-subtitle" style="text-align: center;">Where I've worked</p>
@@ -378,7 +402,13 @@
     </div>
 </section>
 
-<section id="awards" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="awards" class="scroll-section" data-scene="awards" data-scene-index="06" data-scene-label="Awards" style="padding: 5rem 0;">
+    <div class="section-separator" data-separator="awards" data-separator-index="06" data-separator-label="Awards" aria-hidden="true">
+        <span class="section-separator__line"></span>
+        <span class="section-separator__ticks"></span>
+        <span class="section-separator__index">06</span>
+        <span class="section-separator__label">Awards</span>
+    </div>
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Awards & Certifications</h2>
         <p class="section-subtitle" style="text-align: center;">Recognition and credentials</p>
@@ -409,7 +439,13 @@
     </div>
 </section>
 
-<section id="contact" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="contact" class="scroll-section" data-scene="contact" data-scene-index="07" data-scene-label="Contact" style="padding: 5rem 0;">
+    <div class="section-separator" data-separator="contact" data-separator-index="07" data-separator-label="Contact" aria-hidden="true">
+        <span class="section-separator__line"></span>
+        <span class="section-separator__ticks"></span>
+        <span class="section-separator__index">07</span>
+        <span class="section-separator__label">Contact</span>
+    </div>
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Contact</h2>
         <p class="section-subtitle" style="text-align: center;">Get in touch</p>
