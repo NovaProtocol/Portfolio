@@ -79,7 +79,7 @@ def test_the_contact_section_shows_the_address_in_text(about: str) -> None:
 
 
 def test_the_contact_section_moved_off_the_home_page(home: str) -> None:
-    """The home page is a showcase now; the contact section lives on About."""
+    """The home page lists disciplines now; the contact section lives on About."""
     assert 'id="contact"' not in home
     assert 'href="/about/#contact"' in home
 

@@ -56,7 +56,7 @@ Templates refer to files with `url_for('static', filename='...')`. The
 | `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
 | `static/vendor/animejs/5.1.0/` | Vendored anime.js 5.1.0 bundle and license |
 | `static/vendor/theme.js` | Theme toggle script |
-| `static/js/` | Contact, error, project status, scroll background, mage chat, showcase tabs and code-demo scripts |
+| `static/js/` | Contact, error, project status, scroll background, mage chat and code-demo scripts |
 | `static/assets/images/` | Project card previews and resume images |
 
 All of these files are served from the same origin. Templates do not load
@@ -151,14 +151,16 @@ tree. Per-layer ink alpha, inner styles and the mobile reductions live in
 `static/src/input.css` next to the scrim gradient.
 
 Each `.scroll-section` declares `data-scene`, `data-scene-index` and
-`data-scene-label`. The home page uses `hero`, `showcase`, `metrics`,
-`highlights` and `cta`; the About page uses `about`, `skills`, `education`,
-`experience`, `awards` and `contact`. The script picks the active section from
+`data-scene-label`. The home page uses `hero`, `electronics`, `web`,
+`backend`, `mechanical`, `ml`, `mobile` and `cta`; the About page uses
+`about`, `skills`, `education`, `experience`, `awards` and `contact`. The
+script picks the active section from
 cached section and separator tops against a 55% viewport probe, with the last
 section forced active at the page end, and writes that scene id to
 `data-scene` on the root, `#scroll-bg` and `#scroll-fore`. Accents mix the
-`--ui-*` tokens: hero primary mint, showcase success/info green, metrics
-info/primary blue, highlights warning/info amber, cta primary/success teal,
+`--ui-*` tokens: hero primary mint, electronics warning/info amber, web
+info/primary blue, backend success/info green, mechanical warning/error orange,
+ml primary/info blue, mobile info/success teal, cta primary/success teal,
 about info blue, skills warning amber, education info/error violet, experience
 success green, awards warning/error orange and contact primary/info cyan. Every `.machine-band` and the viewport-clipped `.scroll-glow-band`
 wrappers carry their section's `data-scene`, so the same backdrop ink,
@@ -283,13 +285,14 @@ tables with a horizontal-scroll wrapper, `---` lines become horizontal rules,
 links limited to http/https/mailto with `noopener noreferrer`), and keeps the
 panel open with an unavailable note on HTTP 503 or 404.
 
-## Showcase Tabs
+## Discipline Sections
 
-`static/js/showcase.js` drives the category tabs in the home page's
-`#highlights` section. The markup renders every panel and tab; the script hides
-the inactive panels, toggles `aria-selected` and `tabindex`, and supports click
-plus Arrow, Home and End keys. The panel fade and tab transitions are disabled
-under `prefers-reduced-motion: reduce`.
+The home page renders its discipline sections and closing call to action on the
+server. `apps/routes/home.py` supplies the skill lists and active projects, and
+the template reuses the `.showcase-more` grid and `.showcase-mini` project row
+styles from `static/src/input.css`. No JavaScript is required to read the
+sections, and the card hover transitions are disabled under
+`prefers-reduced-motion: reduce`.
 
 ## Navigation Active State
 

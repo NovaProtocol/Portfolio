@@ -169,205 +169,55 @@
     </div>
 </section>
 
-<section id="work" class="scroll-section" data-scene="showcase" data-scene-index="02" data-scene-label="Work">
-    <div class="section-separator" data-separator="work" data-separator-index="02" data-separator-label="Work" aria-hidden="true">
-        <span class="section-separator__index">02</span>
-        <span class="section-separator__label">Work</span>
+{% for discipline in disciplines %}
+<section id="{{ discipline.slug }}" class="scroll-section" data-scene="{{ discipline.scene }}" data-scene-index="{{ discipline.index }}" data-scene-label="{{ discipline.title }}">
+    <div class="section-separator" data-separator="{{ discipline.slug }}" data-separator-index="{{ discipline.index }}" data-separator-label="{{ discipline.title }}" aria-hidden="true">
+        <span class="section-separator__index">{{ discipline.index }}</span>
+        <span class="section-separator__label">{{ discipline.title }}</span>
     </div>
     <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Selected work</h2>
-        <p class="section-subtitle" style="text-align: center;">Things I have shipped, with previews, live status and the details that matter</p>
-
-        <div class="showcase-featured">
-            {% for slug, project in featured_projects %}
-            <article class="showcase-card">
-                <a class="showcase-card__preview" href="{{ url_for('projects_blueprint.detail', slug=slug) }}" aria-label="Open {{ project.title }} details">
-                    <img class="project-preview__img project-preview__img--light"
-                         src="{{ url_for('static', filename=project.image) }}"
-                         alt="{{ project.image_alt or (project.title ~ ' preview') }}"
-                         width="960" height="600" loading="lazy" decoding="async">
-                    {% if project.image_dark %}
-                    <img class="project-preview__img project-preview__img--dark"
-                         src="{{ url_for('static', filename=project.image_dark) }}"
-                         alt="{{ project.image_dark_alt or project.image_alt or (project.title ~ ' preview') }}"
-                         width="960" height="600" loading="lazy" decoding="async">
-                    {% endif %}
-                </a>
-                <div class="showcase-card__body">
-                    <div class="showcase-card__head">
-                        <h3 class="showcase-card__title">
-                            {% if project.title_prefix %}<span class="showcase-card__prefix">{{ project.title_prefix }}</span>{% endif %}{{ project.title }}
-                        </h3>
-                        <div class="showcase-card__signals">
-                            {% if project.status %}
-                            <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
-                            {% endif %}
-                            {% if project.url %}
-                            <span class="status-indicator" data-url="{{ project.url }}" data-slug="{{ slug }}" title="Checking status" aria-label="Checking status">
-                                <span class="status-dot" aria-hidden="true"></span>
-                                <span class="status-text">...</span>
-                            </span>
-                            {% endif %}
-                        </div>
-                    </div>
-                    <p class="showcase-card__subtitle">{{ project.subtitle }}</p>
-                    {% if project.features %}
-                    <ul class="showcase-card__features">
-                        {% for feature in project.features[:3] %}
-                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>{{ feature }}</span></li>
-                        {% endfor %}
-                    </ul>
-                    {% endif %}
-                    <div class="showcase-card__meta">
-                        {% for tech in (project.tech.get('web', []) + project.tech.get('mobile', []) + project.tech.get('lib', []))[:4] %}
-                        {{ tech_tag(tech) }}
-                        {% endfor %}
-                        <span class="showcase-card__count">{{ project.features | length }} features</span>
-                    </div>
-                    <div class="showcase-card__actions">
-                        <a class="ui-btn ui-btn--primary" href="{{ url_for('projects_blueprint.detail', slug=slug) }}">
-                            <i class="fas fa-diagram-project" aria-hidden="true"></i>Details
-                        </a>
-                        {% if project.url %}
-                        <a class="ui-btn ui-btn--outline" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">
-                            <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>Live site
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </article>
-            {% endfor %}
+        <div class="discipline-head">
+            <h2 class="section-title">{{ discipline.title }}</h2>
+            <p class="section-subtitle">{{ discipline.summary }}</p>
         </div>
-
-        <h3 class="showcase-more__title">More shipped work</h3>
-        <div class="showcase-more">
-            {% for slug, project in more_projects %}
-            <a class="showcase-mini" href="{{ url_for('projects_blueprint.detail', slug=slug) }}">
-                <span class="showcase-mini__top">
-                    <span class="showcase-mini__title">{{ project.title }}</span>
-                    {% if project.status %}
-                    <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
-                    {% endif %}
-                </span>
-                <span class="showcase-mini__subtitle">{{ project.subtitle }}</span>
-                <span class="showcase-mini__tags">
-                    {% for tech in (project.tech.get('web', []) + project.tech.get('mobile', []) + project.tech.get('lib', []))[:3] %}
-                    <span class="tag">{{ tech }}</span>
-                    {% endfor %}
-                </span>
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
-<section id="numbers" class="scroll-section" data-scene="metrics" data-scene-index="03" data-scene-label="Numbers">
-    <div class="section-separator" data-separator="numbers" data-separator-index="03" data-separator-label="Numbers" aria-hidden="true">
-        <span class="section-separator__index">03</span>
-        <span class="section-separator__label">Numbers</span>
-    </div>
-    <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">By the numbers</h2>
-        <p class="section-subtitle" style="text-align: center;">Counts read straight from the project catalog and resume data on this site</p>
-
-        <div class="showcase-stats">
-            {% for stat in stats %}
-            <div class="showcase-stat">
-                <span class="showcase-stat__value">{{ stat.value }}</span>
-                <span class="showcase-stat__label">{{ stat.label }}</span>
-            </div>
-            {% endfor %}
-        </div>
-
-        <div class="showcase-achievements">
-            {% if resume_facts.accuracy %}
-            <div class="showcase-achievement">
-                <i class="fas fa-chart-line" aria-hidden="true"></i>
-                <h3 class="showcase-achievement__title">{{ resume_facts.accuracy }}</h3>
-                <p class="showcase-achievement__text">Validation accuracy on the ResNet-18 signature verification model</p>
-            </div>
-            {% endif %}
-            {% for award in resume_facts.awards %}
-            <div class="showcase-achievement">
-                <i class="fas fa-award" aria-hidden="true"></i>
-                <h3 class="showcase-achievement__title">{{ award }}</h3>
-                <p class="showcase-achievement__text">Academic recognition, 2021 - 2026</p>
-            </div>
-            {% endfor %}
-            {% for cert in resume_facts.certifications %}
-            <div class="showcase-achievement">
-                <i class="fas fa-certificate" aria-hidden="true"></i>
-                <h3 class="showcase-achievement__title">{{ cert.title }}</h3>
-                <p class="showcase-achievement__text">Certification{% if cert.year %}, {{ cert.year }}{% endif %}</p>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
-<section id="highlights" class="scroll-section" data-scene="highlights" data-scene-index="04" data-scene-label="Highlights">
-    <div class="section-separator" data-separator="highlights" data-separator-index="04" data-separator-label="Highlights" aria-hidden="true">
-        <span class="section-separator__index">04</span>
-        <span class="section-separator__label">Highlights</span>
-    </div>
-    <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Explore the work</h2>
-        <p class="section-subtitle" style="text-align: center;">Switch between engineering categories to see what each one contains</p>
-
-        <div class="showcase-tabs" data-showcase-tabs>
-            <div class="showcase-tablist" role="tablist" aria-label="Engineering categories">
-                {% for cat in categories %}
-                <button type="button" class="showcase-tab" role="tab" id="showcase-tab-{{ cat.key }}"
-                        aria-controls="showcase-panel-{{ cat.key }}"
-                        aria-selected="{{ 'true' if loop.first else 'false' }}"
-                        tabindex="{{ '0' if loop.first else '-1' }}">
-                    <i class="fas {% if cat.key == 'mechanical-engineering' %}fa-gears{% elif cat.key == 'gaming' %}fa-gamepad{% else %}fa-code{% endif %}" aria-hidden="true"></i>
-                    {{ cat.label }}
-                    <span class="showcase-tab__count">{{ cat.projects | length }}</span>
-                </button>
-                {% endfor %}
-            </div>
-            {% for cat in categories %}
-            <div class="showcase-panel" id="showcase-panel-{{ cat.key }}" role="tabpanel" aria-labelledby="showcase-tab-{{ cat.key }}" data-showcase-panel>
-                <div class="showcase-panel__grid">
-                    {% for slug, project in cat.projects %}
-                    <a class="showcase-hit" href="{{ url_for('projects_blueprint.detail', slug=slug) }}">
-                        <span class="showcase-hit__top">
-                            <span class="showcase-hit__title">{{ project.title }}</span>
-                            {% if project.status %}
-                            <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
-                            {% endif %}
-                        </span>
-                        <span class="showcase-hit__sub">{{ project.subtitle }}</span>
-                        {% if project.features %}
-                        <span class="showcase-hit__feature">{{ project.features[0] }}</span>
-                        {% endif %}
-                        <span class="showcase-hit__tags">
-                            {% for tech in (project.tech.get('web', []) + project.tech.get('mobile', []) + project.tech.get('lib', []))[:3] %}
-                            <span class="tag">{{ tech }}</span>
-                            {% endfor %}
-                        </span>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        <div class="showcase-skills">
-            <h3 class="showcase-skills__title">Core disciplines</h3>
-            <div class="showcase-skills__tags">
-                {% for skill in resume_facts.highlight_skills %}
+        <div class="discipline-block">
+            <h3 class="discipline-label">Skills</h3>
+            <div class="discipline-skills">
+                {% for skill in discipline.skills %}
                 {{ tech_tag(skill) }}
                 {% endfor %}
             </div>
         </div>
+        <div class="discipline-block">
+            <h3 class="discipline-label">Projects</h3>
+            <div class="showcase-more">
+                {% for item in discipline.projects %}
+                <a class="showcase-mini" href="{{ url_for('projects_blueprint.detail', slug=item.slug) }}">
+                    <span class="showcase-mini__top">
+                        <span class="showcase-mini__title">{{ item.project.title }}</span>
+                        {% if item.project.status %}
+                        <span class="tag tag--status tag--{{ item.project.status | replace(' ', '-') }}">{{ item.project.status | title }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="showcase-mini__subtitle">{{ item.project.subtitle }}</span>
+                    {% if item.tags %}
+                    <span class="showcase-mini__tags">
+                        {% for tech in item.tags %}
+                        <span class="tag">{{ tech }}</span>
+                        {% endfor %}
+                    </span>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
     </div>
 </section>
+{% endfor %}
 
-<section id="next" class="scroll-section" data-scene="cta" data-scene-index="05" data-scene-label="Next">
-    <div class="section-separator" data-separator="next" data-separator-index="05" data-separator-label="Next" aria-hidden="true">
-        <span class="section-separator__index">05</span>
+<section id="next" class="scroll-section" data-scene="cta" data-scene-index="{{ next_index }}" data-scene-label="Next">
+    <div class="section-separator" data-separator="next" data-separator-index="{{ next_index }}" data-separator-label="Next" aria-hidden="true">
+        <span class="section-separator__index">{{ next_index }}</span>
         <span class="section-separator__label">Next</span>
     </div>
     <div class="container mx-auto px-4">
@@ -397,4 +247,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}{{ super() }}<script src="/static/js/mage-chat.js?v=4"></script><script src="/static/js/status.js?v=1"></script><script src="/static/js/showcase.js?v=1"></script>{% endblock %}
+{% block scripts %}{{ super() }}<script src="/static/js/mage-chat.js?v=4"></script>{% endblock %}

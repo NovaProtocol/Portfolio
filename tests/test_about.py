@@ -20,7 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from apps import create_app
-from apps.data import PROJECT_CATEGORIES, PROJECT_PRIORITY, PROJECTS
+from apps.data import PROJECTS
 from apps.routes.resume import load_resume
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,11 +48,6 @@ def about(client) -> str:
 
 def escaped(value: str) -> str:
     return html.escape(value, quote=True).replace("&#x27;", "&#39;")
-
-
-def active_projects() -> list[tuple[str, dict]]:
-    active = [(slug, p) for slug, p in PROJECTS.items() if p.get("active")]
-    return sorted(active, key=lambda sp: PROJECT_PRIORITY.get(sp[0], 0), reverse=True)
 
 
 def test_about_route_renders_and_redirects_the_bare_path(client) -> None:
@@ -178,103 +173,99 @@ def test_nav_has_about_link_and_marks_the_active_page(client) -> None:
         assert other_href in page
 
 
-def test_home_has_showcase_sections_and_no_resume_sections(home: str) -> None:
-    for section_id, scene, index in (
-        ("hero", "hero", "01"),
-        ("work", "showcase", "02"),
-        ("numbers", "metrics", "03"),
-        ("highlights", "highlights", "04"),
-        ("next", "cta", "05"),
-    ):
+def section_html(page: str, section_id: str) -> str:
+    match = re.search(
+        rf'<section id="{re.escape(section_id)}".*?</section>', page, re.DOTALL
+    )
+    assert match, f"missing section {section_id}"
+    return match.group(0)
+
+
+def test_home_has_discipline_sections_and_no_resume_sections(home: str) -> None:
+    from apps.routes.home import DISCIPLINES
+
+    expected = [("hero", "hero", "01")]
+    for offset, discipline in enumerate(DISCIPLINES):
+        expected.append(
+            (discipline["slug"], discipline["scene"], f"{offset + 2:02d}")
+        )
+    expected.append(("next", "cta", f"{len(DISCIPLINES) + 2:02d}"))
+    for section_id, scene, index in expected:
         assert f'id="{section_id}"' in home
         assert f'data-scene="{scene}" data-scene-index="{index}"' in home
-    assert home.count('class="section-separator"') == 4
-    removed_ids = (
-        'id="bio"',
-        'id="skills"',
-        'id="education"',
-        'id="experience"',
-        'id="awards"',
-        'id="contact"',
+    assert home.count('class="section-separator"') == len(DISCIPLINES) + 1
+    for discipline in DISCIPLINES:
+        index = f"{DISCIPLINES.index(discipline) + 2:02d}"
+        assert (
+            f'data-separator="{discipline["slug"]}" '
+            f'data-separator-index="{index}" '
+            f'data-separator-label="{html.escape(discipline["title"], quote=True)}"'
+        ) in home
+    assert f'data-separator="next" data-separator-index="{len(DISCIPLINES) + 2:02d}"' in home
+
+    old_ids = (
+        "work", "numbers", "highlights", "bio", "skills",
+        "education", "experience", "awards", "contact",
     )
-    for removed in removed_ids:
-        assert removed not in home
+    for old_id in old_ids:
+        assert f'id="{old_id}"' not in home
     for heading in ("About Me", "Skills", "Education", "Experience", "Awards"):
         assert f'>{heading}</h2>' not in home
 
 
-def test_home_featured_projects_use_real_catalog_data(home: str, client) -> None:
-    active = active_projects()
-    featured = active[:4]
-    more = active[4:]
+def test_home_discipline_sections_list_skills_and_projects(home: str, client) -> None:
+    from apps.routes.home import DISCIPLINES
 
-    for slug, project in featured:
-        assert project["title"] in home
-        assert project["subtitle"] in home
-        assert f'href="/projects/info/{slug}/"' in home
-        assert f'href="{html.escape(project["url"], quote=True)}"' in home
-        assert f'data-slug="{slug}"' in home
-        assert project["image"] in home
-        assert project["image_dark"] in home
-        assert project["image_alt"] in home
-        assert project["image_dark_alt"] in home
-        assert f'data-category="{slug}"' not in home
-        asset = client.get(f"/static/{project['image']}")
-        assert asset.status_code == 200
-    for slug, project in more:
-        assert project["title"] in home
-        assert f'href="/projects/info/{slug}/"' in home
+    for discipline in DISCIPLINES:
+        section = section_html(home, discipline["slug"])
+        assert f'<h2 class="section-title">{html.escape(discipline["title"])}</h2>' in section
+        assert html.escape(discipline["summary"]) in section
+        assert '<h3 class="discipline-label">Skills</h3>' in section
+        assert '<h3 class="discipline-label">Projects</h3>' in section
+        for skill in discipline["skills"]:
+            assert html.escape(skill) in section
+        assert section.count('class="showcase-mini"') == len(discipline["projects"])
+        for item in discipline["projects"]:
+            project = PROJECTS[item["slug"]]
+            assert project["title"] in section
+            assert html.escape(project["subtitle"]) in section
+            assert f'href="/projects/info/{item["slug"]}/"' in section
+            for tag in item["tags"]:
+                assert html.escape(tag) in section
+            assert client.get(f"/projects/info/{item['slug']}/").status_code == 200
 
-    assert home.count('class="showcase-card"') == len(featured)
-    assert home.count('class="showcase-mini"') == len(more)
-    assert home.count('class="status-indicator"') == sum(1 for _, p in featured if p.get("url"))
-    assert "/static/js/status.js" in home
-    assert "/static/js/showcase.js" in home
+    assert "/static/js/showcase.js" not in home
+    assert "/static/js/status.js" not in home
+    assert home.count('class="showcase-card"') == 0
 
 
-def test_home_numbers_match_catalog_and_resume_facts(home: str) -> None:
-    active = active_projects()
-    tech_names = {
-        name
-        for _, project in active
-        for group in (project.get("tech") or {}).values()
-        for name in group
-    }
-    feature_count = sum(len(p.get("features") or []) for _, p in active)
-    live_count = sum(1 for _, p in active if p.get("url"))
-    operational = sum(1 for _, p in active if p.get("status") == "operational")
-    expected_stats = {
-        str(len(active)): "Active projects",
-        str(operational): "Live and operational",
-        str(live_count): "Public sites",
-        str(len(tech_names)): "Technologies used",
-        str(feature_count): "Documented features",
-        str(len(PROJECT_CATEGORIES)): "Engineering categories",
-    }
-    for value, label in expected_stats.items():
-        assert f'<span class="showcase-stat__value">{value}</span>' in home
-        assert f'<span class="showcase-stat__label">{label}</span>' in home
+def test_home_discipline_skills_and_tags_come_from_real_data(home: str) -> None:
+    from apps.routes.home import DISCIPLINES
 
     resume = load_resume()
-    for award in resume["education"][0]["awards"]:
-        assert escaped(award) in home
-    for cert in resume["certifications"]:
-        assert escaped(cert["title"]) in home
-    assert "86.96%" in home
-    assert "Validation accuracy" in home
+    known_skills: set[str] = {"UltiMaker Cura"}
+    for group in resume["skills"]:
+        for skill in group["value"].split(","):
+            known_skills.add(skill.strip())
+    for project in PROJECTS.values():
+        for group in (project.get("tech") or {}).values():
+            known_skills.update(group)
 
+    for discipline in DISCIPLINES:
+        for skill in discipline["skills"]:
+            assert skill in known_skills, f"{skill} is not a recorded skill"
+        for item in discipline["projects"]:
+            project = PROJECTS[item["slug"]]
+            assert project.get("active"), f"{item['slug']} is not active"
+            tech = [name for group in (project.get("tech") or {}).values() for name in group]
+            for tag in item["tags"]:
+                assert tag in tech, f"{tag} is not in {item['slug']} tech data"
 
-def test_home_highlight_tabs_cover_every_category(home: str) -> None:
-    for key, label in PROJECT_CATEGORIES.items():
-        assert f'id="showcase-tab-{key}"' in home
-        assert f'aria-controls="showcase-panel-{key}"' in home
-        assert f'id="showcase-panel-{key}"' in home
-        assert label in home
-    assert home.count('role="tab"') == len(PROJECT_CATEGORIES)
-    assert home.count('role="tabpanel"') == len(PROJECT_CATEGORIES)
-    assert home.count('aria-selected="true"') == 1
-    for skill in load_resume()["highlight_skills"]:
-        assert escaped(skill) in home
+    assert "React Native" in home
+    assert "NFC (NTAG215)" in home
+    assert "ResNet-18" in home
+    assert "AutoCAD" in home
+    assert "FastAPI" in home
 
 
 def test_home_closing_cta_links_to_about_projects_and_contact(home: str) -> None:

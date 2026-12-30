@@ -14,7 +14,7 @@ router = APIRouter()
 
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(request, "home/index.html", _showcase_context())
+    return templates.TemplateResponse(request, "home/index.html", _discipline_context())
 
 @router.get("/health")
 async def health():
@@ -23,42 +23,40 @@ async def health():
 
 The home template extends `apps/templates/base.html`, which extends the shared
 shell. The resume-like content moved to `/about/` (see
-[About Blueprint](about.md)); the home page is a showcase built from the project
-catalog in `apps/data.py` and facts from the resume data loaded by
-`apps/routes/resume.py`.
+[About Blueprint](about.md)); the home page is organized by engineering
+discipline from the project catalog in `apps/data.py` and the skill groups.
 
-## Showcase Sections
+## Discipline Sections
 
-`_showcase_context()` in `apps/routes/home.py` orders active projects by
-`PROJECT_PRIORITY`, takes the top four as featured work and the rest as the
-compact more-work grid, and computes the counts shown on the page from the
-catalog: active projects, operational projects, public sites, unique
-technologies, documented features and engineering categories. Resume facts come
-from `load_resume()`: education awards, certifications, the 86.96% validation
-accuracy line from the experience data and the highlight skills list. No
-showcase number is typed into the template by hand.
+`DISCIPLINES` in `apps/routes/home.py` defines the six discipline sections after
+the hero. Each entry carries its title, scene id, summary, skill list and the
+projects that fit it. Skills come from the resume skill groups and the About
+skills section; project tags are selected from each project's own `tech` data in
+`apps/data.py`, so a project can appear under every discipline it fits. The
+context builder keeps only active projects, numbers the sections from `02`, and
+passes the closing section index plus the active project count to the template.
+No skill, project or count is typed into the template by hand.
 
 | Section | `id` | `data-scene` | Contents |
 | --- | --- | --- | --- |
 | Hero | `hero` | `hero` | Original code typing window, mage character, chat panel and actions |
-| Selected work | `work` | `showcase` | Four featured projects with theme previews, status tags, live status, three highlights, tech tags, feature counts, detail and live links, plus six compact project cards |
-| By the numbers | `numbers` | `metrics` | Six catalog counts and real resume achievement cards |
-| Explore the work | `highlights` | `highlights` | Interactive category tabs with project highlights and core discipline tags |
+| Electronics | `electronics` | `electronics` | Arduino, ESP32, Raspberry Pi, NFC, PLC and Ladder Logic skills with the hardware-facing projects |
+| Web Development | `web` | `web` | JavaScript, TypeScript, React, Jinja2, Leaflet, MathQuill and math.js skills with the web projects |
+| Backend & Infrastructure | `backend` | `backend` | FastAPI, Flask, SQLAlchemy, MySQL, SQLite, Docker, Caddy, Cloudflare Tunnel, Linux, Granian and Gunicorn skills with the API and infrastructure projects |
+| Mechanical Engineering | `mechanical` | `mechanical` | AutoCAD, Fusion 360, OnShape, UltiMaker Cura, 3D Printing and SMAW skills with the mechanical projects |
+| Machine Learning | `ml` | `ml` | PyTorch, ONNX Runtime, jax-js, ResNet-18, Triplet Loss and Reinforcement Learning skills with the machine learning project |
+| Mobile | `mobile` | `mobile` | React Native, Expo, TypeScript, SQLite and NFC skills with the mobile project |
 | Next | `next` | `cta` | Closing call to action linking to About, Projects and Contact |
 
-The hero action row keeps `See Projects`, `Contact me` and `Talk to this guy`.
-`Contact me` now points at `/about/#contact`, where the contact section moved.
-The featured cards and project detail links resolve through
-`url_for('projects_blueprint.detail', slug=slug)`; the live status indicators
-use the same `.status-indicator[data-slug]` markup as the projects page and
-`static/js/status.js` paints them from `/projects/status`.
+Each discipline section renders its heading and summary, a `Skills` tag group
+through `tech_tag()`, and a `Projects` grid that reuses the `.showcase-more`
+grid and `.showcase-mini` project rows: title, status tag, subtitle, selected
+tech tags from the project data and a link to
+`url_for('projects_blueprint.detail', slug=slug)`. No section requires
+JavaScript to read.
 
-`static/js/showcase.js` implements the category tabs in `#highlights`. All
-panels are present in the markup, so without JavaScript they remain readable.
-The script hides inactive panels, switches panels on click and supports arrow,
-Home and End keys on the tab list. Active panels use `aria-selected="true"` and
-the matching `role="tabpanel"`; the tab styles and panel fade are disabled
-under `prefers-reduced-motion: reduce`.
+The hero action row keeps `See Projects`, `Contact me` and `Talk to this guy`.
+`Contact me` points at `/about/#contact`, where the contact section moved.
 
 ## Hero code window
 
@@ -176,11 +174,13 @@ foreground scroll feedback:
   same continuous geometry while carrying their own section accent. Running
   mechanism updates mutate the shared source group and every band copy follows.
   Accent colour comes from each section rather than a separate scene: on the
-  home page hero uses primary mint, showcase a success/info green, metrics an
-  info/primary blue, highlights a warning/info amber and cta a
-  primary/success teal; on the About page about uses info blue, skills warning
-  amber, education an info/error violet, experience success green, awards a
-  warning/error orange and contact a primary/info cyan. Scoped `[data-scene]`
+  home page hero uses primary mint, electronics a warning/info amber, web an
+  info/primary blue, backend a success/info green, mechanical a
+  warning/error orange, ml a primary/info blue, mobile an info/success teal
+  and cta a primary/success teal; on the About page about uses info blue,
+  skills warning amber, education an info/error violet, experience success
+  green, awards a warning/error orange and contact a primary/info cyan.
+  Scoped `[data-scene]`
   token rules in `static/src/input.css` define `--scene-accent` and
   `--scene-accent-2` from the `--ui-*` theme tokens on each section, each
   `.machine-band`, each `.scroll-glow-band` and the `#scroll-bg` /

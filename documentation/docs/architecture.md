@@ -31,7 +31,7 @@ apps/
 |-- routes/
 |   |-- about.py      # /about/
 |   |-- chat.py       # POST /api/chat
-|   |-- home.py       # /, showcase data and /health
+|   |-- home.py       # /, discipline data and /health
 |   |-- projects.py   # /projects/, /projects/status and /projects/info/{slug}/
 |   `-- resume.py     # /resume/ and /resume/view
 `-- templates/        # shared shell, error page, per-app templates
@@ -40,8 +40,8 @@ apps/
 `apps/__init__.py` creates the FastAPI app, adds middleware, mounts `/static`,
 includes the aggregated router, and installs the error handlers. The `resume`,
 `home`, `about` and `projects` routers are separate modules with their own
-template folders. `apps/routes/home.py` builds the showcase context from
-`PROJECTS`, `PROJECT_PRIORITY`, `PROJECT_CATEGORIES` and `load_resume()`.
+template folders. `apps/routes/home.py` builds the discipline context from `PROJECTS` and its
+`DISCIPLINES` skill and project map.
 
 ## App Factory
 

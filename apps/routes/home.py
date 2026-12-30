@@ -1,99 +1,233 @@
 from __future__ import annotations
 
-import re
-
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from apps.data import PROJECT_CATEGORIES, PROJECT_PRIORITY, PROJECTS
-from apps.routes.resume import load_resume
+from apps.data import PROJECTS
 from apps.templating import templates
 
 router = APIRouter()
 
-_PERCENT_RE = re.compile(r"\d+(?:\.\d+)?%")
+# Discipline sections shown on the home page after the hero. Skills come from the
+# resume skill groups; project tags are picked from each project's own tech data
+# in apps/data.py so the same project can appear under each discipline it fits.
+DISCIPLINES: list[dict] = [
+    {
+        "slug": "electronics",
+        "title": "Electronics",
+        "scene": "electronics",
+        "summary": (
+            "Sensors, microcontrollers and hardware integration, from NFC tags "
+            "to machine telemetry."
+        ),
+        "skills": [
+            "Arduino",
+            "ESP32",
+            "Raspberry Pi",
+            "NFC (NTAG215)",
+            "PLC",
+            "Ladder Logic",
+        ],
+        "projects": [
+            {
+                "slug": "water-billing-system",
+                "tags": ["NFC (NTAG215)", "React Native", "SQLite"],
+            },
+            {
+                "slug": "host-dashboard",
+                "tags": ["/proc", "/sys", "hwmon"],
+            },
+            {
+                "slug": "lawn-mower-control-panel",
+                "tags": ["LiFePO4 energy modelling", "Six-wheel independent steering"],
+            },
+        ],
+    },
+    {
+        "slug": "web",
+        "title": "Web Development",
+        "scene": "web",
+        "summary": "Interfaces, dashboards and SVG asset endpoints served from self-hosted stacks.",
+        "skills": [
+            "JavaScript",
+            "TypeScript",
+            "React",
+            "Jinja2",
+            "Leaflet",
+            "MathQuill",
+            "math.js",
+        ],
+        "projects": [
+            {
+                "slug": "mle-review",
+                "tags": ["MathQuill", "math.js", "Caddy"],
+            },
+            {
+                "slug": "factorio-server",
+                "tags": ["React", "Go"],
+            },
+            {
+                "slug": "snake",
+                "tags": ["React", "TypeScript", "Web Workers"],
+            },
+            {
+                "slug": "portfolio",
+                "tags": ["Jinja2", "Caddy", "Cloudflare Tunnel"],
+            },
+            {
+                "slug": "novaprotocol",
+                "tags": ["svgwrite", "FastAPI"],
+            },
+        ],
+    },
+    {
+        "slug": "backend",
+        "title": "Backend & Infrastructure",
+        "scene": "backend",
+        "summary": "APIs, databases, containers and the proxy layer in front of them.",
+        "skills": [
+            "FastAPI",
+            "Flask",
+            "SQLAlchemy",
+            "MySQL",
+            "SQLite",
+            "Docker",
+            "Caddy",
+            "Cloudflare Tunnel",
+            "Linux",
+            "Granian",
+            "Gunicorn",
+        ],
+        "projects": [
+            {
+                "slug": "water-billing-system",
+                "tags": ["FastAPI", "MySQL 8.4", "Docker"],
+            },
+            {
+                "slug": "gatekeeper",
+                "tags": ["FastAPI", "SQLAlchemy", "Caddy"],
+            },
+            {
+                "slug": "host-dashboard",
+                "tags": ["FastAPI", "Docker", "Cloudflare Tunnel"],
+            },
+            {
+                "slug": "practiceforge",
+                "tags": ["Flask", "MySQL 8.4", "Bubblewrap"],
+            },
+            {
+                "slug": "portfolio",
+                "tags": ["FastAPI", "Granian", "Jinja2"],
+            },
+            {
+                "slug": "novaprotocol",
+                "tags": ["FastAPI", "Caddy", "Docker"],
+            },
+        ],
+    },
+    {
+        "slug": "mechanical",
+        "title": "Mechanical Engineering",
+        "scene": "mechanical",
+        "summary": "Machine design, fabrication and analysis.",
+        "skills": [
+            "AutoCAD",
+            "Fusion 360",
+            "OnShape",
+            "UltiMaker Cura",
+            "3D Printing",
+            "SMAW",
+        ],
+        "projects": [
+            {
+                "slug": "lawn-mower-control-panel",
+                "tags": [
+                    "Coverage path planning",
+                    "Rocker-bogie suspension",
+                    "LiFePO4 energy modelling",
+                ],
+            },
+            {
+                "slug": "mle-review",
+                "tags": ["MathQuill", "math.js"],
+            },
+        ],
+    },
+    {
+        "slug": "ml",
+        "title": "Machine Learning",
+        "scene": "ml",
+        "summary": "Models trained and run in the browser.",
+        "skills": [
+            "PyTorch",
+            "ONNX Runtime",
+            "jax-js",
+            "ResNet-18",
+            "Triplet Loss",
+            "Reinforcement Learning",
+        ],
+        "projects": [
+            {
+                "slug": "snake",
+                "tags": ["jax-js", "Reinforcement learning", "ONNX Runtime"],
+            },
+        ],
+    },
+    {
+        "slug": "mobile",
+        "title": "Mobile",
+        "scene": "mobile",
+        "summary": "Offline-first field apps for phones and tablets.",
+        "skills": [
+            "React Native",
+            "Expo",
+            "TypeScript",
+            "SQLite",
+            "NFC (NTAG215)",
+        ],
+        "projects": [
+            {
+                "slug": "water-billing-system",
+                "tags": ["React Native", "Expo", "NFC (NTAG215)"],
+            },
+        ],
+    },
+]
 
 
 def _active_projects() -> list[tuple[str, dict]]:
-    active = [(slug, p) for slug, p in PROJECTS.items() if p.get("active")]
-    return sorted(active, key=lambda sp: PROJECT_PRIORITY.get(sp[0], 0), reverse=True)
+    return [(slug, p) for slug, p in PROJECTS.items() if p.get("active")]
 
 
-def _tech_names(project: dict) -> list[str]:
-    names: list[str] = []
-    for group in (project.get("tech") or {}).values():
-        for name in group:
-            if name not in names:
-                names.append(name)
-    return names
-
-
-def _resume_facts() -> dict:
-    resume = load_resume()
-    awards: list[str] = []
-    for entry in resume.get("education") or []:
-        for award in entry.get("awards") or []:
-            if award not in awards:
-                awards.append(award)
-    certifications = []
-    for cert in resume.get("certifications") or []:
-        title = cert.get("title")
-        if not title:
-            continue
-        certifications.append({
-            "title": title,
-            "year": cert.get("year") or "",
+def _discipline_context() -> dict:
+    disciplines = []
+    for offset, discipline in enumerate(DISCIPLINES):
+        projects = []
+        for item in discipline["projects"]:
+            project = PROJECTS[item["slug"]]
+            if not project.get("active"):
+                continue
+            projects.append({
+                "slug": item["slug"],
+                "project": project,
+                "tags": item["tags"],
+            })
+        index = offset + 2
+        disciplines.append({
+            **discipline,
+            "index": f"{index:02d}",
+            "projects": projects,
         })
-    accuracy = None
-    for role in resume.get("experience") or []:
-        for line in role.get("responsibilities") or []:
-            match = _PERCENT_RE.search(line)
-            if match:
-                accuracy = match.group(0)
-                break
-        if accuracy:
-            break
     return {
-        "awards": awards,
-        "certifications": certifications,
-        "accuracy": accuracy,
-        "highlight_skills": list(resume.get("highlight_skills") or []),
-    }
-
-
-def _showcase_context() -> dict:
-    active = _active_projects()
-    featured = active[:4]
-    more = active[4:]
-    tech_names = sorted({name for _, p in active for name in _tech_names(p)})
-    feature_count = sum(len(p.get("features") or []) for _, p in active)
-    live_count = sum(1 for _, p in active if p.get("url"))
-    operational = sum(1 for _, p in active if p.get("status") == "operational")
-    categories = []
-    for key, label in PROJECT_CATEGORIES.items():
-        items = [(slug, p) for slug, p in active if key in (p.get("categories") or [])]
-        categories.append({"key": key, "label": label, "projects": items})
-    stats = [
-        {"value": str(len(active)), "label": "Active projects"},
-        {"value": str(operational), "label": "Live and operational"},
-        {"value": str(live_count), "label": "Public sites"},
-        {"value": str(len(tech_names)), "label": "Technologies used"},
-        {"value": str(feature_count), "label": "Documented features"},
-        {"value": str(len(PROJECT_CATEGORIES)), "label": "Engineering categories"},
-    ]
-    return {
-        "featured_projects": featured,
-        "more_projects": more,
-        "project_count": len(active),
-        "stats": stats,
-        "categories": categories,
-        "resume_facts": _resume_facts(),
+        "disciplines": disciplines,
+        "next_index": f"{len(DISCIPLINES) + 2:02d}",
+        "project_count": len(_active_projects()),
     }
 
 
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(request, "home/index.html", _showcase_context())
+    return templates.TemplateResponse(request, "home/index.html", _discipline_context())
 
 
 @router.get("/health")
