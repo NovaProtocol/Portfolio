@@ -55,6 +55,7 @@ nav:
   - Chatbot: chatbot.md
   - Blueprints:
       - Home: blueprints/home.md
+      - About: blueprints/about.md
       - Projects: blueprints/projects.md
       - Resume: blueprints/resume.md
   - Templates & Static: templates-static.md

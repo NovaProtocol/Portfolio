@@ -8,6 +8,7 @@ these directories:
 ```text
 apps/templates/
 apps/home/templates/
+apps/about/templates/
 apps/projects/templates/
 apps/resume/templates/
 ```
@@ -22,6 +23,7 @@ Route templates extend `base.html`:
 
 ```text
 home/templates/home/index.html
+about/templates/about/index.html
 projects/templates/projects/index.html
 projects/templates/projects/_card.html
 projects/templates/projects/detail.html
@@ -54,7 +56,7 @@ Templates refer to files with `url_for('static', filename='...')`. The
 | `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
 | `static/vendor/animejs/5.1.0/` | Vendored anime.js 5.1.0 bundle and license |
 | `static/vendor/theme.js` | Theme toggle script |
-| `static/js/` | Contact, error, project status, scroll background, mage chat and code-demo scripts |
+| `static/js/` | Contact, error, project status, scroll background, mage chat, showcase tabs and code-demo scripts |
 | `static/assets/images/` | Project card previews and resume images |
 
 All of these files are served from the same origin. Templates do not load
@@ -79,7 +81,7 @@ npm run build
 
 This runs `tailwindcss -i ./static/src/input.css -o ./static/css/tailwind.css
 --minify`. The compiled file is committed so the Docker image does not need
-Node.js. `base.html` requests `/static/css/tailwind.css?v=12`; bump the query
+Node.js. `base.html` requests `/static/css/tailwind.css?v=18`; bump the query
 string after rebuilding so browsers fetch the new file.
 
 ## Tags
@@ -131,8 +133,9 @@ layers carry inline SVG mechanical art and a far-layer `.machine-grid`
 blueprint grid: gears, cams, springs, slider-crank pistons, linkage arms, belts,
 pulley blocks, drafting marks, schematics and rulers. Parts are built once into
 the hidden `svg.machine-source` `<defs>`, and each layer contains one clipped
-`.machine-band` per home section with a `<use>` copy of that layer's parts, so
-the same continuous geometry animates across every section boundary. Running
+`.machine-band` per `.scroll-section` on the page with a `<use>` copy of that
+layer's parts, so the same continuous geometry animates across every section
+boundary. Running
 mechanisms move with scroll progress while idle parts stay locked, and only
 parts whose cached bounds intersect the viewport update. Closed parts render an
 opaque surface-variant and accent mix `.m-body` fill before their stroke lines,
@@ -147,15 +150,17 @@ class selectors with inherited custom properties (`color`, `--machine-body`,
 tree. Per-layer ink alpha, inner styles and the mobile reductions live in
 `static/src/input.css` next to the scrim gradient.
 
-Each home section declares `data-scene`, `data-scene-index` and
-`data-scene-label` (`hero`, `about`, `skills`, `education`, `experience`,
-`awards`, `contact`). The script picks the active section from cached section
-and separator tops against a 55% viewport probe, with the last section forced
-active at the page end, and writes that scene id to `data-scene` on the root,
-`#scroll-bg` and `#scroll-fore`. Accents mix the `--ui-*` tokens: hero primary
-mint, about info blue, skills warning amber, education info/error violet,
-experience success green, awards warning/error orange and contact primary/info
-cyan. Every `.machine-band` and the viewport-clipped `.scroll-glow-band`
+Each `.scroll-section` declares `data-scene`, `data-scene-index` and
+`data-scene-label`. The home page uses `hero`, `showcase`, `metrics`,
+`highlights` and `cta`; the About page uses `about`, `skills`, `education`,
+`experience`, `awards` and `contact`. The script picks the active section from
+cached section and separator tops against a 55% viewport probe, with the last
+section forced active at the page end, and writes that scene id to
+`data-scene` on the root, `#scroll-bg` and `#scroll-fore`. Accents mix the
+`--ui-*` tokens: hero primary mint, showcase success/info green, metrics
+info/primary blue, highlights warning/info amber, cta primary/success teal,
+about info blue, skills warning amber, education info/error violet, experience
+success green, awards warning/error orange and contact primary/info cyan. Every `.machine-band` and the viewport-clipped `.scroll-glow-band`
 wrappers carry their section's `data-scene`, so the same backdrop ink,
 `.m-body` fills and glows are section-banded instead of globally cross-faded.
 The band clips use cached section tops and bottoms; machine bands adjust the
@@ -166,9 +171,10 @@ bands. The clip update is synchronous in the scroll listener. Pages without
 `.scroll-section` stay on the `default` scene accent with one full-viewport
 band per layer.
 
-The home template gives each bordered section a `.section-separator` solid
-filled block: a full-width accent band (`clamp(3rem, 4.5vw, 3.75rem)` tall)
-with the index mark and label inside the block. The fill mixes `--scene-accent`
+The home and About templates give each bordered section a
+`.section-separator` solid filled block: a full-width accent band
+(`clamp(3rem, 4.5vw, 3.75rem)` tall) with the index mark and label inside the
+block. The home hero and the About intro have no separator. The fill mixes `--scene-accent`
 with the theme surface (82% accent over the dark surface with near-black ink;
 72% accent over `--ui-on-surface` in light theme with white ink, at or above
 4.5:1 contrast). Markup carries `data-separator`, `data-separator-index` and
@@ -277,12 +283,27 @@ tables with a horizontal-scroll wrapper, `---` lines become horizontal rules,
 links limited to http/https/mailto with `noopener noreferrer`), and keeps the
 panel open with an unavailable note on HTTP 503 or 404.
 
+## Showcase Tabs
+
+`static/js/showcase.js` drives the category tabs in the home page's
+`#highlights` section. The markup renders every panel and tab; the script hides
+the inactive panels, toggles `aria-selected` and `tabindex`, and supports click
+plus Arrow, Home and End keys. The panel fade and tab transitions are disabled
+under `prefers-reduced-motion: reduce`.
+
+## Navigation Active State
+
+`apps/templates/base.html` compares the request path to the Home, About,
+Projects and Resume routes and adds `is-active` plus `aria-current="page"` to
+the matching link. `static/src/input.css` styles the active link with the
+primary token.
+
 ## Contact Control
 
 The header's Contact trigger is an `<a href="mailto:...">` so it still works
 without JavaScript. `static/js/contact.js` opens a panel with the address, a
-copy button, a mailto link and a Gmail compose link. The home page contact
-section uses the same copy button.
+copy button, a mailto link and a Gmail compose link. The Contact section on the About page
+uses the same copy button.
 
 `CONTACT_EMAIL` is defined once in `apps/config.py` and exposed to templates as
 `contact_email`. The panel styles live in the `head_assets` block of
@@ -290,9 +311,10 @@ section uses the same copy button.
 
 ## Project Status Indicators
 
-`projects/_card.html` and `projects/detail.html` render a
-`.status-indicator[data-slug]` with a `.status-dot` and `.status-text` starting
-at `...`. Both pages load `static/js/status.js` (`?v=1`). On load and every 30
+`projects/_card.html`, `projects/detail.html` and the featured cards on the
+home page render a `.status-indicator[data-slug]` with a `.status-dot` and a
+`.status-text` starting at `...`. Those pages load `static/js/status.js`
+(`?v=1`). On load and every 30
 seconds the script fetches `/projects/status` and updates each indicator by slug:
 amber while checking, green with `<latency> ms` when online, red with `Offline`
 when offline. The indicator's `title` and `aria-label` carry the state, HTTP

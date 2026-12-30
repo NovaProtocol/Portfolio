@@ -29,8 +29,9 @@ apps/
 |-- tags.py           # technology tag link table
 |-- templating.py     # Jinja2 environment, filters and globals
 |-- routes/
+|   |-- about.py      # /about/
 |   |-- chat.py       # POST /api/chat
-|   |-- home.py       # / and /health
+|   |-- home.py       # /, showcase data and /health
 |   |-- projects.py   # /projects/, /projects/status and /projects/info/{slug}/
 |   `-- resume.py     # /resume/ and /resume/view
 `-- templates/        # shared shell, error page, per-app templates
@@ -38,8 +39,9 @@ apps/
 
 `apps/__init__.py` creates the FastAPI app, adds middleware, mounts `/static`,
 includes the aggregated router, and installs the error handlers. The `resume`,
-`home` and `projects` routers are separate modules with their own template
-folders.
+`home`, `about` and `projects` routers are separate modules with their own
+template folders. `apps/routes/home.py` builds the showcase context from
+`PROJECTS`, `PROJECT_PRIORITY`, `PROJECT_CATEGORIES` and `load_resume()`.
 
 ## App Factory
 

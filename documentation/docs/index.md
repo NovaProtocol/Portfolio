@@ -43,7 +43,8 @@ work while the repository is private.
 | --- | --- |
 | [Getting Started](getting-started.md) | Prerequisites, environment, local run, checks |
 | [Architecture](architecture.md) | App factory, middleware, routes, data |
-| [Home Blueprint](blueprints/home.md) | `/` and `/health` |
+| [Home Blueprint](blueprints/home.md) | `/`, showcase sections and `/health` |
+| [About Blueprint](blueprints/about.md) | `/about/` and the moved resume-like content |
 | [Projects Blueprint](blueprints/projects.md) | `/projects/` and project data |
 | [Resume Blueprint](blueprints/resume.md) | Resume routes, data, redaction |
 | [Templates and Static](templates-static.md) | Templates, static files, local assets |
@@ -66,7 +67,7 @@ Portfolio/
 |   |-- middleware.py      # request id and security headers
 |   |-- tags.py            # technology tag links
 |   |-- templating.py      # Jinja2 environment and filters
-|   |-- routes/            # home, projects, resume and chat routers
+|   |-- routes/            # home, about, projects, resume and chat routers
 |   `-- templates/         # shared shell and per-app templates
 |-- cache_policy.py        # Cache-Control middleware
 |-- static/                # compiled CSS, JavaScript, images, vendored assets

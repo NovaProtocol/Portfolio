@@ -14,7 +14,7 @@ router = APIRouter()
 
 @router.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(request, "home/index.html", {})
+    return templates.TemplateResponse(request, "home/index.html", _showcase_context())
 
 @router.get("/health")
 async def health():
@@ -22,9 +22,45 @@ async def health():
 ```
 
 The home template extends `apps/templates/base.html`, which extends the shared
-shell. It renders the introduction, tech tag groups, education and experience
-sections, and the contact section. Tech tags use `tech_tag()` and the link table
-in `apps/tags.py`.
+shell. The resume-like content moved to `/about/` (see
+[About Blueprint](about.md)); the home page is a showcase built from the project
+catalog in `apps/data.py` and facts from the resume data loaded by
+`apps/routes/resume.py`.
+
+## Showcase Sections
+
+`_showcase_context()` in `apps/routes/home.py` orders active projects by
+`PROJECT_PRIORITY`, takes the top four as featured work and the rest as the
+compact more-work grid, and computes the counts shown on the page from the
+catalog: active projects, operational projects, public sites, unique
+technologies, documented features and engineering categories. Resume facts come
+from `load_resume()`: education awards, certifications, the 86.96% validation
+accuracy line from the experience data and the highlight skills list. No
+showcase number is typed into the template by hand.
+
+| Section | `id` | `data-scene` | Contents |
+| --- | --- | --- | --- |
+| Hero | `hero` | `hero` | Original code typing window, mage character, chat panel and actions |
+| Selected work | `work` | `showcase` | Four featured projects with theme previews, status tags, live status, three highlights, tech tags, feature counts, detail and live links, plus six compact project cards |
+| By the numbers | `numbers` | `metrics` | Six catalog counts and real resume achievement cards |
+| Explore the work | `highlights` | `highlights` | Interactive category tabs with project highlights and core discipline tags |
+| Next | `next` | `cta` | Closing call to action linking to About, Projects and Contact |
+
+The hero action row keeps `See Projects`, `Contact me` and `Talk to this guy`.
+`Contact me` now points at `/about/#contact`, where the contact section moved.
+The featured cards and project detail links resolve through
+`url_for('projects_blueprint.detail', slug=slug)`; the live status indicators
+use the same `.status-indicator[data-slug]` markup as the projects page and
+`static/js/status.js` paints them from `/projects/status`.
+
+`static/js/showcase.js` implements the category tabs in `#highlights`. All
+panels are present in the markup, so without JavaScript they remain readable.
+The script hides inactive panels, switches panels on click and supports arrow,
+Home and End keys on the tab list. Active panels use `aria-selected="true"` and
+the matching `role="tabpanel"`; the tab styles and panel fade are disabled
+under `prefers-reduced-motion: reduce`.
+
+## Hero code window
 
 The home page keeps the original hero code window markup and loads the local
 highlight.js copy and the demo scripts in `static/js/code-demo/` unchanged. The
@@ -135,17 +171,20 @@ foreground scroll feedback:
   marks and schematics, with a faint blueprint grid in the far layer and edge
   gear arcs plus ruler ticks in the foreground overlay. Each part is built once
   into a hidden `svg.machine-source` `<defs>` group. Every `.machine-layer`
-  contains one clipped `.machine-band` per home section, and each band mounts
-  a `<use>` copy of that layer's parts, so all bands share the same continuous
-  geometry while carrying their own section accent. Running mechanism updates
-  mutate the shared source group and every band copy follows. Accent colour
-  comes from each home section rather than a separate scene: hero uses primary
-  mint, about info blue, skills warning amber, education an info/error violet,
-  experience success green, awards a warning/error orange and contact a
-  primary/info cyan. Scoped `[data-scene]` token rules in `static/src/input.css`
-  define `--scene-accent` and `--scene-accent-2` from the `--ui-*` theme tokens
-  on each section, each `.machine-band`, each `.scroll-glow-band` and the
-  `#scroll-bg` / `#scroll-fore` hosts.
+  contains one clipped `.machine-band` per `.scroll-section` on the page, and
+  each band mounts a `<use>` copy of that layer's parts, so all bands share the
+  same continuous geometry while carrying their own section accent. Running
+  mechanism updates mutate the shared source group and every band copy follows.
+  Accent colour comes from each section rather than a separate scene: on the
+  home page hero uses primary mint, showcase a success/info green, metrics an
+  info/primary blue, highlights a warning/info amber and cta a
+  primary/success teal; on the About page about uses info blue, skills warning
+  amber, education an info/error violet, experience success green, awards a
+  warning/error orange and contact a primary/info cyan. Scoped `[data-scene]`
+  token rules in `static/src/input.css` define `--scene-accent` and
+  `--scene-accent-2` from the `--ui-*` theme tokens on each section, each
+  `.machine-band`, each `.scroll-glow-band` and the `#scroll-bg` /
+  `#scroll-fore` hosts.
 - Each layer travels a different distance over a full scroll: far 14vh, mid
   34vh, near 62vh, foreground 100vh. Farther layers use smaller, fainter, slower
   parts; nearer layers use larger, stronger, faster parts. Parts sit from just
@@ -172,7 +211,7 @@ foreground scroll feedback:
   view.
 - Foreground feedback is plain DOM: the top hairline `.scroll-progress` bar, the
   desktop `.scroll-rail` dot, and the `.section-separator` block at each
-  bordered home section top. The separator is a full-width solid filled band
+  bordered section top. The separator is a full-width solid filled band
   (`clamp(3rem, 4.5vw, 3.75rem)` tall) whose fill mixes the section accent with
   the theme surface: 82% accent over the dark surface with near-black ink, and
   72% accent over `--ui-on-surface` in light theme with white ink, both at or
