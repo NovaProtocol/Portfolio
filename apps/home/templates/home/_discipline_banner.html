@@ -14,6 +14,9 @@
     {% include "home/_preview.html" %}
     <div class="disc-banner__body">
         <div class="disc-banner__intro">
+            {% if item.featured %}
+            <span class="disc-kicker">Featured build</span>
+            {% endif %}
             <div class="disc-title-row">
                 <h3 class="disc-title">{{ project.title }}</h3>
                 {% if project.status %}

@@ -1,0 +1,24 @@
+<div class="disc-head disc-head--toolkit">
+    <div class="disc-head__main">
+        <h2 class="section-title">{{ discipline.title }}</h2>
+        <p class="section-subtitle">{{ discipline.summary }}</p>
+    </div>
+    <p class="disc-toolkit-note">
+        <span class="disc-toolkit-note__label">Bench focus</span>
+        Microcontrollers, sensors, NFC and ladder logic
+    </p>
+</div>
+<div class="disc-bench">
+    <div class="disc-bench__head">
+        <span class="disc-label">Bench kit</span>
+        <span class="disc-bench__count">{{ discipline.skill_count }} skills</span>
+    </div>
+    <ul class="disc-bench__grid">
+        {% for skill in discipline.skills %}
+        <li class="disc-bench__cell">
+            <span class="disc-bench__idx">{{ "%02d" | format(loop.index) }}</span>
+            <span class="disc-bench__name">{{ skill }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</div>

@@ -9,20 +9,20 @@ from apps.templating import templates
 router = APIRouter()
 
 # Discipline sections shown on the home page after the hero. Each section has
-# its own layout and its own project set: a project is listed under the
-# discipline it fits best, and only Water Billing System appears twice because
-# the NFC meter reader is both a hardware integration and a mobile app. Skills
-# come from the resume skill groups; tags and highlights are selected from each
-# project's own data in apps/data.py.
+# its own layout and its own project set: every active project is listed once
+# under the discipline its category, tech and description fit best. Electronics
+# has no matching active project, so it renders the bench skill layout with no
+# featured project. Skills come from the resume skill groups; tags and
+# highlights are selected from each project's own data in apps/data.py.
 DISCIPLINES: list[dict] = [
     {
         "slug": "electronics",
         "title": "Electronics",
         "scene": "electronics",
-        "layout": "focus",
+        "layout": "toolkit",
         "summary": (
-            "Sensors, microcontrollers and hardware integration, from NFC meter "
-            "tags to offline field readers."
+            "Embedded systems and controls: microcontrollers, sensors, NFC tags "
+            "and ladder logic."
         ),
         "skills": [
             "Arduino",
@@ -32,16 +32,7 @@ DISCIPLINES: list[dict] = [
             "PLC",
             "Ladder Logic",
         ],
-        "projects": [
-            {
-                "slug": "water-billing-system",
-                "tags": ["NFC (NTAG215)", "SQLite"],
-                "highlights": [
-                    "Offline-first React Native meter reading app with tamper-proof "
-                    "NFC meter tags",
-                ],
-            },
-        ],
+        "projects": [],
     },
     {
         "slug": "web",
@@ -66,10 +57,6 @@ DISCIPLINES: list[dict] = [
             {
                 "slug": "portfolio",
                 "tags": ["Jinja2", "Caddy", "Cloudflare Tunnel"],
-            },
-            {
-                "slug": "novaprotocol",
-                "tags": ["svgwrite", "FastAPI"],
             },
             {
                 "slug": "factorio-server",
@@ -109,6 +96,10 @@ DISCIPLINES: list[dict] = [
                 "slug": "host-dashboard",
                 "tags": ["FastAPI", "Docker", "Cloudflare Tunnel"],
             },
+            {
+                "slug": "novaprotocol",
+                "tags": ["FastAPI", "Caddy", "Docker"],
+            },
         ],
     },
     {
@@ -128,6 +119,7 @@ DISCIPLINES: list[dict] = [
         "projects": [
             {
                 "slug": "lawn-mower-control-panel",
+                "featured": True,
                 "tags": [
                     "Coverage path planning",
                     "Rocker-bogie suspension",
@@ -161,6 +153,7 @@ DISCIPLINES: list[dict] = [
         "projects": [
             {
                 "slug": "snake",
+                "featured": True,
                 "tags": ["jax-js", "Reinforcement learning", "ONNX Runtime"],
                 "highlights": [
                     "Build the network as a graph: convolution, pooling, dense and "
@@ -189,6 +182,7 @@ DISCIPLINES: list[dict] = [
         "projects": [
             {
                 "slug": "water-billing-system",
+                "featured": True,
                 "tags": ["React Native", "Expo", "NFC (NTAG215)"],
                 "highlights": [
                     "Offline-first React Native meter reading app with tamper-proof "
@@ -219,6 +213,7 @@ def _discipline_context() -> dict:
                 "project": project,
                 "tags": item["tags"],
                 "highlights": item.get("highlights", []),
+                "featured": bool(item.get("featured")),
             })
         index = offset + 2
         disciplines.append({

@@ -6,7 +6,9 @@
 {% set project = item.project %}
 <a class="disc-split" href="{{ url_for('projects_blueprint.detail', slug=item.slug) }}">
     <div class="disc-split__body">
-        <span class="disc-kicker">Field app</span>
+        {% if item.featured %}
+        <span class="disc-kicker">Featured build</span>
+        {% endif %}
         <div class="disc-title-row">
             <h3 class="disc-title">{{ project.title }}</h3>
             {% if project.status %}

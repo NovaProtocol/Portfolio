@@ -290,9 +290,9 @@ panel open with an unavailable note on HTTP 503 or 404.
 The home page renders its discipline sections and closing call to action on the
 server. `apps/routes/home.py` supplies the skill lists, layouts and active
 projects, and `home/index.html` includes one `home/_discipline_<layout>.html`
-partial per section (`focus`, `index`, `grid`, `spec`, `banner`, `split`). The
+partial per section (`toolkit`, `index`, `grid`, `spec`, `banner`, `split`). The
 layout styles live in `static/src/input.css` beside the closing CTA styles: the
-`disc-head--*` header variants, the `disc-focus`, `disc-index`, `disc-grid`,
+`disc-head--*` header variants, the `disc-bench`, `disc-index`, `disc-grid`,
 `disc-spec`, `disc-banner` and `disc-split` blocks, the shared `disc-media`
 preview wrapper and the `disc-row`, `disc-card` and `disc-platforms` pieces. No
 JavaScript is required to read the sections, and the hover transitions and

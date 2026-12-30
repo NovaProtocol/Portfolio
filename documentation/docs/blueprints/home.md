@@ -33,20 +33,23 @@ the hero. Each entry carries its title, scene id, summary, layout, skill list an
 the projects that fit it best. Skills come from the resume skill groups and the
 About skills section; project tags and highlights are selected from each
 project's own `tech` and `features` data in `apps/data.py`. Every active project
-appears once under its main discipline, and Water Billing System appears a
-second time under Mobile because the NFC meter reader is both a hardware
-integration and a mobile app. The context builder keeps only active projects,
-numbers the sections from `02`, derives the per-section project and skill counts
-for the stat line, and passes the closing section index plus the active project
-count to the template. No skill, project or count is typed into the template by
-hand.
+appears once under the discipline its category, tech and description fit best,
+with no repeats. Electronics has no matching active project in the catalog, so
+it renders the bench skill layout with no featured project. Mechanical
+Engineering, Machine Learning and Mobile mark a featured project only where the
+project data matches the section strongly (its category or at least two of the
+section's skills in its tech list). The context builder keeps only active
+projects, numbers the sections from `02`, derives the per-section project and
+skill counts for the stat line, and passes the closing section index plus the
+active project count to the template. No skill, project or count is typed into
+the template by hand.
 
 | Section | `id` | `data-scene` | Layout | Contents |
 | --- | --- | --- | --- | --- |
 | Hero | `hero` | `hero` | | Original code typing window, mage character, chat panel and actions |
-| Electronics | `electronics` | `electronics` | `focus` | Arduino, ESP32, Raspberry Pi, NFC, PLC and Ladder Logic skills, Water Billing System feature |
-| Web Development | `web` | `web` | `index` | JavaScript, TypeScript, React, Jinja2, Leaflet, MathQuill and math.js skills, MELE Review, Portfolio, NovaProtocol and Factorio Multi Server rows |
-| Backend & Infrastructure | `backend` | `backend` | `grid` | FastAPI, Flask, SQLAlchemy, MySQL, SQLite, Docker, Caddy, Cloudflare Tunnel, Linux, Granian and Gunicorn skills, GateKeeper, PracticeForge and Homelab cards |
+| Electronics | `electronics` | `electronics` | `toolkit` | Arduino, ESP32, Raspberry Pi, NFC, PLC and Ladder Logic skills, bench kit grid with no project feature |
+| Web Development | `web` | `web` | `index` | JavaScript, TypeScript, React, Jinja2, Leaflet, MathQuill and math.js skills, MELE Review, Portfolio and Factorio Multi Server rows |
+| Backend & Infrastructure | `backend` | `backend` | `grid` | FastAPI, Flask, SQLAlchemy, MySQL, SQLite, Docker, Caddy, Cloudflare Tunnel, Linux, Granian and Gunicorn skills, GateKeeper, PracticeForge, Homelab and NovaProtocol cards |
 | Mechanical Engineering | `mechanical` | `mechanical` | `spec` | AutoCAD, Fusion 360, OnShape, UltiMaker Cura, 3D Printing and SMAW skills, Automated Lawn Mower feature with design notes |
 | Machine Learning | `ml` | `ml` | `banner` | PyTorch, ONNX Runtime, jax-js, ResNet-18, Triplet Loss and Reinforcement Learning skills, AI Snake banner card with callouts |
 | Mobile | `mobile` | `mobile` | `split` | React Native, Expo, TypeScript, SQLite and NFC skills, Water Billing System split feature and platform list |
@@ -56,8 +59,8 @@ Each section renders its own layout partial from
 `apps/home/templates/home/_discipline_<layout>.html`, included by the section
 loop in `home/index.html`, so no two sections reuse the same card grid:
 
-- `focus` (Electronics): inline header row with a mono toolset strip, one
-  horizontal feature with the preview on the left and details on the right.
+- `toolkit` (Electronics): top-rule header with a mono bench-focus aside and a
+  numbered bench kit grid of skills, with no project feature.
 - `index` (Web Development): split header with the toolkit beside the title and
   a numbered compact project index with no screenshots.
 - `grid` (Backend & Infrastructure): header stat line from the section counts,
@@ -73,7 +76,9 @@ loop in `home/index.html`, so no two sections reuse the same card grid:
 
 Each project entry renders title, status tag, subtitle, selected tech tags,
 optional highlight lines taken verbatim from the project's `features`, and a
-link to `url_for('projects_blueprint.detail', slug=slug)`. The preview swaps
+link to `url_for('projects_blueprint.detail', slug=slug)`. Only items marked
+`featured` in `DISCIPLINES` render the `Featured build` kicker, in the `spec`,
+`banner` and `split` layouts. The preview swaps
 the light and dark project image through the shared `.project-preview__img`
 classes. No section requires JavaScript to read.
 

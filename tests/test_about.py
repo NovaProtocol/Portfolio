@@ -214,7 +214,7 @@ def test_home_has_discipline_sections_and_no_resume_sections(home: str) -> None:
 
 
 LAYOUT_SIGNATURES = {
-    "focus": ("disc-head--focus", "disc-toolset__list", "disc-focus"),
+    "toolkit": ("disc-head--toolkit", "disc-bench__grid", "disc-bench__cell"),
     "index": ("disc-head--split", "disc-aside__skills", "disc-index"),
     "grid": ("disc-head--grid", "disc-stat", "disc-grid"),
     "spec": ("disc-head--spec", "disc-tooling", "disc-spec__list"),
@@ -245,13 +245,17 @@ def test_home_discipline_sections_have_distinct_layouts(home: str) -> None:
             for marker in (other_header, other_detail, other_block):
                 assert marker not in section, f"{marker} leaked into {discipline['slug']}"
 
-    # Only the web index layout lists projects without screenshots.
+    # Web lists projects as rows without screenshots; Electronics has no project
+    # and renders the bench skill grid instead.
     assert "<img" not in section_html(home, "web")
-    for slug in ("electronics", "backend", "mechanical", "ml", "mobile"):
+    assert "<img" not in section_html(home, "electronics")
+    assert "/projects/info/" not in section_html(home, "electronics")
+    for slug in ("backend", "mechanical", "ml", "mobile"):
         assert "<img" in section_html(home, slug)
-    # The backend grid has three projects, the web index has four rows.
-    assert section_html(home, "web").count('class="disc-row"') == 4
-    assert section_html(home, "backend").count('class="disc-card"') == 3
+    # Web has three rows, Backend four cards, Electronics six bench cells.
+    assert section_html(home, "web").count('class="disc-row"') == 3
+    assert section_html(home, "backend").count('class="disc-card"') == 4
+    assert section_html(home, "electronics").count('class="disc-bench__cell"') == 6
     assert section_html(home, "ml").count('class="disc-banner"') == 1
 
 
@@ -275,12 +279,12 @@ def test_home_discipline_sections_list_skills_and_projects(home: str, client) ->
                 assert html.escape(line) in section
             assert client.get(f"/projects/info/{item['slug']}/").status_code == 200
 
-    assert section_html(home, "electronics").count('class="disc-focus"') == 1
+    assert section_html(home, "electronics").count('class="disc-bench__cell"') == 6
     assert section_html(home, "mechanical").count('class="disc-spec"') == 1
     assert section_html(home, "mobile").count('class="disc-split"') == 1
     assert 'class="disc-stat"' in section_html(home, "backend")
     assert 'class="disc-row" href="/projects/info/' in section_html(home, "web")
-    assert 'class="disc-toolset__list"' in section_html(home, "electronics")
+    assert 'class="disc-toolkit-note"' in section_html(home, "electronics")
     assert "/static/js/showcase.js" not in home
     assert "/static/js/status.js" not in home
     assert 'class="showcase-mini"' not in home
@@ -297,13 +301,86 @@ def test_home_projects_sit_under_one_main_discipline(home: str) -> None:
             counts[item["slug"]] = counts.get(item["slug"], 0) + 1
     assert set(counts) == active
     repeated = sorted(slug for slug, count in counts.items() if count > 1)
-    assert repeated == ["water-billing-system"]
-    assert counts["water-billing-system"] == 2
-    assert sum(counts.values()) == len(active) + 1
-    assert all(count <= 2 for count in counts.values())
-    # The NFC meter reader is the one project that fits two sections.
-    assert "water-billing-system" in {item["slug"] for item in DISCIPLINES[0]["projects"]}
-    assert "water-billing-system" in {item["slug"] for item in DISCIPLINES[-1]["projects"]}
+    assert repeated == []
+    assert sum(counts.values()) == len(active)
+    assert all(count == 1 for count in counts.values())
+
+    by_slug = {
+        discipline["slug"]: {item["slug"] for item in discipline["projects"]}
+        for discipline in DISCIPLINES
+    }
+    assert by_slug["electronics"] == set()
+    assert by_slug["web"] == {"mle-review", "portfolio", "factorio-server"}
+    assert by_slug["backend"] == {
+        "gatekeeper", "practiceforge", "host-dashboard", "novaprotocol",
+    }
+    assert by_slug["mechanical"] == {"lawn-mower-control-panel"}
+    assert by_slug["ml"] == {"snake"}
+    assert by_slug["mobile"] == {"water-billing-system"}
+    assert "water-billing-system" not in section_html(home, "electronics")
+    assert "Water Billing System" not in section_html(home, "electronics")
+
+
+DISCIPLINE_CATEGORY = {"mechanical": "mechanical-engineering"}
+
+
+def test_featured_projects_match_their_discipline_data(home: str) -> None:
+    from apps.routes.home import DISCIPLINES
+
+    featured_sections = {}
+    for discipline in DISCIPLINES:
+        section = section_html(home, discipline["slug"])
+        featured = [item for item in discipline["projects"] if item.get("featured")]
+        featured_sections[discipline["slug"]] = {item["slug"] for item in featured}
+        assert section.count("Featured build") == len(featured)
+        if not featured:
+            assert "Featured build" not in section
+        for item in featured:
+            project = PROJECTS[item["slug"]]
+            skills = {skill.lower() for skill in discipline["skills"]}
+            tech = {
+                name.lower()
+                for group in (project.get("tech") or {}).values()
+                for name in group
+            }
+            hits = skills & tech
+            category_match = DISCIPLINE_CATEGORY.get(discipline["slug"]) in (
+                project.get("categories") or []
+            )
+            assert category_match or len(hits) >= 2, (
+                f"{item['slug']} does not strongly match {discipline['slug']}: "
+                f"hits={sorted(hits)}"
+            )
+
+    assert featured_sections == {
+        "electronics": set(),
+        "web": set(),
+        "backend": set(),
+        "mechanical": {"lawn-mower-control-panel"},
+        "ml": {"snake"},
+        "mobile": {"water-billing-system"},
+    }
+
+
+def test_every_discipline_assignment_has_real_project_evidence(home: str) -> None:
+    from apps.routes.home import DISCIPLINES
+
+    for discipline in DISCIPLINES:
+        skills = {skill.lower() for skill in discipline["skills"]}
+        for item in discipline["projects"]:
+            project = PROJECTS[item["slug"]]
+            tech = {
+                name.lower()
+                for group in (project.get("tech") or {}).values()
+                for name in group
+            }
+            category_match = DISCIPLINE_CATEGORY.get(discipline["slug"]) in (
+                project.get("categories") or []
+            )
+            assert category_match or skills & tech, (
+                f"{item['slug']} has no category, tech or skill match for "
+                f"{discipline['slug']}"
+            )
 
 
 def test_home_discipline_skills_and_tags_come_from_real_data(home: str) -> None:

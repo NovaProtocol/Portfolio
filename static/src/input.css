@@ -489,7 +489,7 @@ html[data-theme="light"] .section-separator {
 }
 
 /* Home discipline sections: each discipline carries its own layout
-   (focus, index, grid, spec, banner, split) so no two sections read as the
+   (toolkit, index, grid, spec, banner, split) so no two sections read as the
    same card grid. Plain CSS because the compiled Tailwind is a build artifact
    and a missing utility class is a silent no-op. */
 .disc-label { font-family: var(--ui-font-mono); font-size: .7rem; font-weight: 600; line-height: 1; letter-spacing: .16em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 .65rem; }
@@ -506,20 +506,23 @@ html[data-theme="light"] .section-separator {
 .disc-head { margin-bottom: 1.75rem; }
 .disc-head .section-subtitle { margin-bottom: 0; }
 
-/* Electronics: inline header row with a mono toolset strip, one horizontal
-   feature with the preview on the left and details on the right. */
-.disc-head--focus { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.25rem 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
-.disc-head--focus .disc-head__main { max-width: 560px; }
-.disc-toolset { min-width: 240px; }
-.disc-toolset .disc-label { margin-bottom: .55rem; }
-.disc-toolset__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-family: var(--ui-font-mono); font-size: .78rem; color: var(--text-secondary); }
-.disc-toolset__list li::before { content: "//"; color: var(--accent); margin-right: .4rem; }
-.disc-focus { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: center; padding: 1.25rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; text-decoration: none; color: inherit; transition: border-color .2s var(--ui-ease); }
-@media (min-width: 860px) { .disc-focus { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem; padding: 1.5rem; } }
-.disc-focus:hover { border-color: var(--accent); }
-.disc-media--focus { aspect-ratio: 16 / 10; border: 1px solid var(--border); border-radius: 12px; }
-.disc-focus__body { min-width: 0; }
-.disc-focus__note { color: var(--text-primary); font-size: .86rem; line-height: 1.55; margin: .85rem 0 0; padding-left: .8rem; border-left: 2px solid var(--accent); }
+/* Electronics: top rule header with a mono bench-focus aside, then the bench
+   kit as a numbered skill grid and no project feature. */
+.disc-head--toolkit { display: grid; grid-template-columns: 1fr; gap: 1rem; padding: 1.25rem 0 1.5rem; border-top: 2px solid var(--accent); }
+@media (min-width: 800px) { .disc-head--toolkit { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; } }
+.disc-head--toolkit .disc-head__main { max-width: 560px; }
+.disc-toolkit-note { margin: 0; max-width: 260px; font-family: var(--ui-font-mono); font-size: .78rem; line-height: 1.6; color: var(--text-secondary); }
+.disc-toolkit-note__label { display: block; margin-bottom: .3rem; color: var(--accent); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
+.disc-bench { padding: 1.25rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; }
+@media (min-width: 800px) { .disc-bench { padding: 1.5rem; } }
+.disc-bench__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.disc-bench__head .disc-label { margin: 0; }
+.disc-bench__count { font-family: var(--ui-font-mono); font-size: .72rem; color: var(--text-secondary); }
+.disc-bench__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@media (min-width: 720px) { .disc-bench__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.disc-bench__cell { display: flex; align-items: baseline; gap: .65rem; padding: .85rem 1rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; }
+.disc-bench__idx { font-family: var(--ui-font-mono); font-size: .68rem; color: var(--accent); letter-spacing: .1em; }
+.disc-bench__name { font-size: .9rem; font-weight: 600; color: var(--text-primary); }
 
 /* Web: split header with the toolkit beside the title, then a numbered
    compact project index with no images. */
@@ -618,12 +621,10 @@ html[data-theme="light"] .section-separator {
 .disc-platforms__list li { display: inline-flex; align-items: baseline; gap: .45rem; font-size: .86rem; color: var(--text-primary); }
 .disc-platforms__idx { font-family: var(--ui-font-mono); font-size: .68rem; color: var(--accent); }
 
-.disc-focus:hover .project-preview__img,
 .disc-card:hover .project-preview__img,
 .disc-spec:hover .project-preview__img,
 .disc-banner:hover .project-preview__img,
 .disc-split:hover .project-preview__img { transform: scale(1.025); }
-.disc-focus:focus-visible,
 .disc-card:focus-visible,
 .disc-spec:focus-visible,
 .disc-banner:focus-visible,
@@ -645,12 +646,12 @@ html[data-theme="light"] .section-separator {
 @keyframes showcase-pulse { 50% { opacity: .35; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .disc-focus, .disc-card, .disc-spec, .disc-banner, .disc-split,
+  .disc-card, .disc-spec, .disc-banner, .disc-split,
   .disc-row, .disc-row__arrow, .disc-media .project-preview__img,
   .showcase-cta__card { transition: none; }
-  .disc-focus:hover, .disc-card:hover, .disc-spec:hover,
+  .disc-card:hover, .disc-spec:hover,
   .disc-banner:hover, .disc-split:hover { transform: none; }
-  .disc-focus:hover .project-preview__img, .disc-card:hover .project-preview__img,
+  .disc-card:hover .project-preview__img,
   .disc-spec:hover .project-preview__img, .disc-banner:hover .project-preview__img,
   .disc-split:hover .project-preview__img { transform: none; }
   .disc-row:hover .disc-row__arrow { transform: none; }
