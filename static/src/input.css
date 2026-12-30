@@ -322,71 +322,44 @@ main,
   .scroll-rail { display: none; }
 }
 
-/* Home sections carry a drafting cut line at the top: a base rule, a
-   scroll-drawn accent line, tick marks and an index/label pair on the
-   blueprint surface. The scene clip meets the rule so the line cuts one
-   backdrop scene from the next. */
+/* Home sections are cut by a solid filled band at the top: a full-width block
+   filled from the scene accent, with the index and label inside the block.
+   Dark theme fills with a bright accent mix and near-black ink; light theme
+   darkens the accent mix so white ink stays at or above 4.5:1. The scene clip
+   meets the block so it cuts one backdrop scene from the next. */
 .scroll-section { position: relative; }
 .section-separator {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 2rem;
+  height: clamp(3rem, 4.5vw, 3.75rem);
   z-index: 2;
   pointer-events: none;
-  border-top: 1px solid color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 30%, var(--ui-outline));
-  color: var(--scene-accent, var(--ui-primary));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+  --sep-fill: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 82%, var(--ui-surface));
+  --sep-ink: var(--ui-surface);
+  background-color: var(--sep-fill);
+  color: var(--sep-ink);
 }
-.section-separator__line {
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  transform-origin: 0 50%;
-  transform: scaleX(var(--section-p, 1));
-  background: linear-gradient(90deg, var(--scene-accent, var(--ui-primary)), color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 45%, transparent) 62%, var(--scene-accent-2, var(--ui-info)));
-  opacity: 0.85;
-  pointer-events: none;
-  will-change: transform;
-}
-.section-separator__ticks {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 9px;
-  background-image:
-    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 16px),
-    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 80px);
-  background-size: 100% 4px, 100% 9px;
-  background-repeat: no-repeat;
-  opacity: 0.42;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
+html[data-theme="light"] .section-separator {
+  --sep-fill: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 72%, var(--ui-on-surface));
+  --sep-ink: var(--ui-surface);
 }
 .section-separator__index,
 .section-separator__label {
-  position: absolute;
-  top: -1px;
-  transform: translateY(-50%);
-  padding: 0 0.45rem;
-  background: var(--ui-surface);
   font-family: var(--ui-font-mono);
-  font-size: 0.66rem;
-  line-height: 1.4;
-  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-.section-separator__index {
-  left: clamp(1.25rem, 5vw, 4rem);
-  color: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 55%, var(--ui-on-surface));
-}
-.section-separator__label {
-  right: clamp(1.25rem, 5vw, 4rem);
-  color: var(--ui-on-surface-variant);
+  color: var(--sep-ink);
 }
 
 .skip-link {
@@ -409,8 +382,7 @@ main,
   .scroll-bg__glow,
   .machine-layer,
   .scroll-rail__dot,
-  .scroll-progress__bar,
-  .section-separator__line { will-change: auto; }
+  .scroll-progress__bar { will-change: auto; }
 }
 
 @media (max-width: 767px) {

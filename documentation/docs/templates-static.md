@@ -119,8 +119,7 @@ clearing does not shift the code box.
 `static/js/scroll-background.js` is loaded on every page through `base.html`.
 It updates root CSS variables (`--scroll-p` for foreground progress, `--bg-p`
 for the fixed backdrop, `--par-far`, `--par-mid`, `--par-near` and `--par-fore`
-for the four parallax layers) and per-section `--section-p` values on
-`.scroll-section` elements. The script builds one `.backdrop-scene` per
+for the four parallax layers). The script builds one `.backdrop-scene` per
 `.scroll-section` into `#scroll-bg` and one matching `.fore-scene` into
 `#scroll-fore`; pages without `.scroll-section` get a single `default` scene.
 Each scene has its own far, mid, near and foreground `.machine-layer` with
@@ -152,10 +151,12 @@ motion. A scene container is clipped to the viewport band its section occupies
 separator at a section top therefore cuts the previous scene from the next
 instead of tinting it.
 
-The home template gives each bordered section a `.section-separator` with a
-base rule, a scroll-drawn `.section-separator__line` (`scaleX(--section-p)`),
-`.section-separator__ticks`, an index mark and a label on the opaque theme
-surface. Markup carries `data-separator`, `data-separator-index` and
+The home template gives each bordered section a `.section-separator` solid
+filled block: a full-width accent band (`clamp(3rem, 4.5vw, 3.75rem)` tall)
+with the index mark and label inside the block. The fill mixes `--scene-accent`
+with the theme surface (82% accent over the dark surface with near-black ink;
+72% accent over `--ui-on-surface` in light theme with white ink, at or above
+4.5:1 contrast). Markup carries `data-separator`, `data-separator-index` and
 `data-separator-label`; the hero has no separator. Scene ink and body fills use
 `--scene-accent` / `--scene-accent-2` with the same alpha and opaque-fill rules
 as before. Tech chips (`.tag`) and status tags (`.tag--operational`,

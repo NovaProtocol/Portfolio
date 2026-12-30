@@ -1,8 +1,8 @@
 /* Multi-layer scroll parallax backdrop and foreground scroll indicators.
    Each content section owns a backdrop scene composed of four depth layers
    (far, mid, near, foreground overlay). Every scene translates its layers at
-   their own rate across the full page scroll, and the separator line at the
-   top of the next section clips the previous scene from the next one. Running
+   their own rate across the full page scroll, and the solid separator block at
+   the top of the next section clips the previous scene from the next one. Running
    mechanisms turn with scroll progress, idle parts stay locked, and no content
    is hidden or revealed on scroll. */
 (function () {
@@ -739,8 +739,8 @@
        Scene layout. Each content section gets a backdrop scene with four
        parallax layers. Parts sit at a screen fraction for the section's own
        scroll anchor so every scene composes around its content while the
-       layers still travel at their own rates. The separator at the section
-       top clips one scene from the next.
+       layers still travel at their own rates. The solid separator block at
+       the section top clips one scene from the next.
        --------------------------------------------------------------------- */
     function sectionProgressAnchor(section) {
         if (!section) return 0.5;
@@ -1427,19 +1427,6 @@
 
     function updateForeground(progress) {
         setVar('--scroll-p', progress);
-        var vh = window.innerHeight || 1;
-        for (var i = 0; i < sections.length; i++) {
-            var section = sections[i];
-            var p;
-            if (reduced) {
-                p = 1;
-            } else {
-                var top = section.getBoundingClientRect().top;
-                p = clamp((vh * 0.9 - top) / (vh * 0.75));
-            }
-            section.style.setProperty('--section-p', p.toFixed(3));
-            section.dataset.sectionProgress = p.toFixed(3);
-        }
     }
 
     function applyBackground(progress) {

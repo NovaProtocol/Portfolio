@@ -146,20 +146,21 @@ foreground scroll feedback:
 - Scene containers are clipped to their section's viewport band with
   `clip-path: inset(var(--scene-clip-top) 0 var(--scene-clip-bottom) 0)`.
   `#scroll-bg[data-scene]` names the section crossing the 55% viewport line;
-  the separator at the next section's top is where one scene's clip ends and the
-  next begins, so the line cuts the backdrop from one scene to the next.
+  the separator block at the next section's top is where one scene's clip ends
+  and the next begins, so the block cuts the backdrop from one scene to the next.
 - Each part carries `data-mechanism` and `data-running`; rotor groups carry
   `data-spin`. Running mechanisms turn with scroll progress and reverse when
   scrolling up. Idle gears, drafting marks and static schematics never change
   transform. The scroll frame is the only animation loop and it runs on demand
   from scroll events, not continuously while idle.
 - Foreground feedback is plain DOM: the top hairline `.scroll-progress` bar, the
-  desktop `.scroll-rail` dot, and the `.section-separator` at each bordered home
-  section top. The separator has a base rule, a scroll-drawn accent line
-  (`scaleX(--section-p)`), tick marks, an index mark and a label on the opaque
-  theme surface. Each section sets `--section-p` from its position in the
-  viewport, so the line fills while scrolling down and reverses when scrolling
-  up.
+  desktop `.scroll-rail` dot, and the `.section-separator` block at each
+  bordered home section top. The separator is a full-width solid filled band
+  (`clamp(3rem, 4.5vw, 3.75rem)` tall) whose fill mixes the scene accent with
+  the theme surface: 82% accent over the dark surface with near-black ink, and
+  72% accent over `--ui-on-surface` in light theme with white ink, both at or
+  above 4.5:1. The index mark and label sit inside the block, spaced to the
+  container gutters. The block stays static under reduced motion.
 - `prefers-reduced-motion: reduce` renders each scene as a static frame at its
   own section anchor with distinct per-scene `--scene-par-*` offsets and no
   scroll-driven rotation, so every section still shows its own scene; scrolling
