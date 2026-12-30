@@ -36,6 +36,13 @@ def home(client) -> str:
     return resp.text
 
 
+@pytest.fixture()
+def about(client) -> str:
+    resp = client.get("/about/")
+    assert resp.status_code == 200
+    return resp.text
+
+
 def test_the_contact_panel_starts_closed(home: str) -> None:
     """An open panel would sit over the page before anyone clicked anything."""
     assert 'id="ui-contact-panel"' in home
@@ -64,11 +71,17 @@ def test_the_copy_feedback_is_a_live_region(home: str) -> None:
     assert 'data-contact-status role="status" aria-live="polite"' in home
 
 
-def test_the_contact_section_shows_the_address_in_text(home: str) -> None:
+def test_the_contact_section_shows_the_address_in_text(about: str) -> None:
     """The whole point: something readable that works with no mail handler."""
-    contact = home.split('id="contact"', 1)[1] if 'id="contact"' in home else ""
+    contact = about.split('id="contact"', 1)[1] if 'id="contact"' in about else ""
     assert get_config().CONTACT_EMAIL in contact
     assert "data-contact-copy" in contact
+
+
+def test_the_contact_section_moved_off_the_home_page(home: str) -> None:
+    """The home page is a showcase now; the contact section lives on About."""
+    assert 'id="contact"' not in home
+    assert 'href="/about/#contact"' in home
 
 
 def test_the_script_is_on_the_page(home: str) -> None:

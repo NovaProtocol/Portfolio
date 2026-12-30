@@ -6,7 +6,7 @@
    detail row uses did not exist and the row silently stayed one column. The
    build is refreshed and the link versioned here so browsers drop the day-old
    cached copy. #}
-{% block tailwind %}<link rel="stylesheet" href="/static/css/tailwind.css?v=17">{% endblock %}
+{% block tailwind %}<link rel="stylesheet" href="/static/css/tailwind.css?v=18">{% endblock %}
 
 {% block head_assets %}
 <link rel="stylesheet" href="/static/vendor/font-awesome/6.7.2/css/all.min.css">
@@ -54,9 +54,15 @@
 {% block brand_name %}nova{% endblock %}
 
 {% block nav_links %}
-<li><a class="ui-navbar__link" href="{{ url_for('home_blueprint.index') }}">Home</a></li>
-<li><a class="ui-navbar__link" href="{{ url_for('projects_blueprint.index') }}">Projects</a></li>
-<li><a class="ui-navbar__link" href="{{ url_for('resume_blueprint.index') }}">Resume</a></li>
+{% set current_path = request.url.path if request is defined else '/' %}
+{% set home_active = current_path == '/' %}
+{% set about_active = current_path == '/about' or current_path.startswith('/about/') %}
+{% set projects_active = current_path == '/projects' or current_path.startswith('/projects/') %}
+{% set resume_active = current_path == '/resume' or current_path.startswith('/resume/') %}
+<li><a class="ui-navbar__link{% if home_active %} is-active{% endif %}" href="{{ url_for('home_blueprint.index') }}"{% if home_active %} aria-current="page"{% endif %}>Home</a></li>
+<li><a class="ui-navbar__link{% if about_active %} is-active{% endif %}" href="{{ url_for('about_blueprint.index') }}"{% if about_active %} aria-current="page"{% endif %}>About</a></li>
+<li><a class="ui-navbar__link{% if projects_active %} is-active{% endif %}" href="{{ url_for('projects_blueprint.index') }}"{% if projects_active %} aria-current="page"{% endif %}>Projects</a></li>
+<li><a class="ui-navbar__link{% if resume_active %} is-active{% endif %}" href="{{ url_for('resume_blueprint.index') }}"{% if resume_active %} aria-current="page"{% endif %}>Resume</a></li>
 {# An anchor rather than a button: with no JavaScript this is the mailto it always
    was, and with it the panel is what answers the click. A `<button>` here would
    be dead without the script, which is worse than the problem it solves. #}

@@ -41,7 +41,7 @@
                     <a href="{{ url_for('projects_blueprint.index') }}" class="ui-btn ui-btn--primary">
                         <i class="fas fa-folder-open mr-2"></i>See Projects
                     </a>
-                    <a href="#contact" class="ui-btn ui-btn--outline" id="hero-contact-btn">
+                    <a href="{{ url_for('about_blueprint.index') }}#contact" class="ui-btn ui-btn--outline" id="hero-contact-btn">
                         <i class="far fa-envelope mr-2"></i>Contact me
                     </a>
                     <button type="button" class="ui-btn ui-btn--primary hero-talk-btn" id="talk-to-this-guy"
@@ -169,295 +169,232 @@
     </div>
 </section>
 
-<section id="bio" class="scroll-section" data-scene="about" data-scene-index="02" data-scene-label="About">
-    <div class="section-separator" data-separator="about" data-separator-index="02" data-separator-label="About" aria-hidden="true">
+<section id="work" class="scroll-section" data-scene="showcase" data-scene-index="02" data-scene-label="Work">
+    <div class="section-separator" data-separator="work" data-separator-index="02" data-separator-label="Work" aria-hidden="true">
         <span class="section-separator__index">02</span>
-        <span class="section-separator__label">About</span>
+        <span class="section-separator__label">Work</span>
     </div>
     <div class="container mx-auto px-4">
-        <div class="flex justify-center">
-            <div class="w-full max-w-3xl">
-                <h2 class="section-title" style="text-align: center;">About Me</h2>
-                <p class="section-subtitle" style="text-align: center;">A bit about who I am</p>
-                <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; text-align: center;">
-                    DOST Scholar with a foundation in software programming, system automation, and
-                    network configuration. I build across the stack, from FastAPI backends and
-                    React Native mobile apps to Docker networking and Cloudflare Tunnel. I enjoy
-                    working on web infrastructure, hardware integration, and practical tools that
-                    solve real problems.
-                </p>
-            </div>
+        <h2 class="section-title" style="text-align: center;">Selected work</h2>
+        <p class="section-subtitle" style="text-align: center;">Things I have shipped, with previews, live status and the details that matter</p>
+
+        <div class="showcase-featured">
+            {% for slug, project in featured_projects %}
+            <article class="showcase-card">
+                <a class="showcase-card__preview" href="{{ url_for('projects_blueprint.detail', slug=slug) }}" aria-label="Open {{ project.title }} details">
+                    <img class="project-preview__img project-preview__img--light"
+                         src="{{ url_for('static', filename=project.image) }}"
+                         alt="{{ project.image_alt or (project.title ~ ' preview') }}"
+                         width="960" height="600" loading="lazy" decoding="async">
+                    {% if project.image_dark %}
+                    <img class="project-preview__img project-preview__img--dark"
+                         src="{{ url_for('static', filename=project.image_dark) }}"
+                         alt="{{ project.image_dark_alt or project.image_alt or (project.title ~ ' preview') }}"
+                         width="960" height="600" loading="lazy" decoding="async">
+                    {% endif %}
+                </a>
+                <div class="showcase-card__body">
+                    <div class="showcase-card__head">
+                        <h3 class="showcase-card__title">
+                            {% if project.title_prefix %}<span class="showcase-card__prefix">{{ project.title_prefix }}</span>{% endif %}{{ project.title }}
+                        </h3>
+                        <div class="showcase-card__signals">
+                            {% if project.status %}
+                            <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
+                            {% endif %}
+                            {% if project.url %}
+                            <span class="status-indicator" data-url="{{ project.url }}" data-slug="{{ slug }}" title="Checking status" aria-label="Checking status">
+                                <span class="status-dot" aria-hidden="true"></span>
+                                <span class="status-text">...</span>
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p class="showcase-card__subtitle">{{ project.subtitle }}</p>
+                    {% if project.features %}
+                    <ul class="showcase-card__features">
+                        {% for feature in project.features[:3] %}
+                        <li><i class="fas fa-check-circle" aria-hidden="true"></i><span>{{ feature }}</span></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <div class="showcase-card__meta">
+                        {% for tech in (project.tech.get('web', []) + project.tech.get('mobile', []) + project.tech.get('lib', []))[:4] %}
+                        {{ tech_tag(tech) }}
+                        {% endfor %}
+                        <span class="showcase-card__count">{{ project.features | length }} features</span>
+                    </div>
+                    <div class="showcase-card__actions">
+                        <a class="ui-btn ui-btn--primary" href="{{ url_for('projects_blueprint.detail', slug=slug) }}">
+                            <i class="fas fa-diagram-project" aria-hidden="true"></i>Details
+                        </a>
+                        {% if project.url %}
+                        <a class="ui-btn ui-btn--outline" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">
+                            <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>Live site
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <h3 class="showcase-more__title">More shipped work</h3>
+        <div class="showcase-more">
+            {% for slug, project in more_projects %}
+            <a class="showcase-mini" href="{{ url_for('projects_blueprint.detail', slug=slug) }}">
+                <span class="showcase-mini__top">
+                    <span class="showcase-mini__title">{{ project.title }}</span>
+                    {% if project.status %}
+                    <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
+                    {% endif %}
+                </span>
+                <span class="showcase-mini__subtitle">{{ project.subtitle }}</span>
+                <span class="showcase-mini__tags">
+                    {% for tech in (project.tech.get('web', []) + project.tech.get('mobile', []) + project.tech.get('lib', []))[:3] %}
+                    <span class="tag">{{ tech }}</span>
+                    {% endfor %}
+                </span>
+            </a>
+            {% endfor %}
         </div>
     </div>
 </section>
 
-<section id="skills" class="scroll-section" data-scene="skills" data-scene-index="03" data-scene-label="Skills">
-    <div class="section-separator" data-separator="skills" data-separator-index="03" data-separator-label="Skills" aria-hidden="true">
+<section id="numbers" class="scroll-section" data-scene="metrics" data-scene-index="03" data-scene-label="Numbers">
+    <div class="section-separator" data-separator="numbers" data-separator-index="03" data-separator-label="Numbers" aria-hidden="true">
         <span class="section-separator__index">03</span>
-        <span class="section-separator__label">Skills</span>
+        <span class="section-separator__label">Numbers</span>
     </div>
     <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Skills</h2>
-        <p class="section-subtitle" style="text-align: center;">Technologies I work with</p>
-        <div style="max-width: 700px; margin: 0 auto;">
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-cog mr-1"></i> Mechanical Design
-                </h6>
-                <div>
-                    {{ tech_tag('AutoCAD') }}
-                    {{ tech_tag('Fusion 360') }}
-                    {{ tech_tag('OnShape') }}
-                    {{ tech_tag('UltiMaker Cura') }}
-                </div>
+        <h2 class="section-title" style="text-align: center;">By the numbers</h2>
+        <p class="section-subtitle" style="text-align: center;">Counts read straight from the project catalog and resume data on this site</p>
+
+        <div class="showcase-stats">
+            {% for stat in stats %}
+            <div class="showcase-stat">
+                <span class="showcase-stat__value">{{ stat.value }}</span>
+                <span class="showcase-stat__label">{{ stat.label }}</span>
             </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-code mr-1"></i> Programming Languages
-                </h6>
-                <div>
-                    {{ tech_tag('Python') }}
-                    {{ tech_tag('C++') }}
-                    {{ tech_tag('JavaScript') }}
-                    {{ tech_tag('TypeScript') }}
-                    {{ tech_tag('SQL') }}
-                </div>
+            {% endfor %}
+        </div>
+
+        <div class="showcase-achievements">
+            {% if resume_facts.accuracy %}
+            <div class="showcase-achievement">
+                <i class="fas fa-chart-line" aria-hidden="true"></i>
+                <h3 class="showcase-achievement__title">{{ resume_facts.accuracy }}</h3>
+                <p class="showcase-achievement__text">Validation accuracy on the ResNet-18 signature verification model</p>
             </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-layer-group mr-1"></i> Backend Development
-                </h6>
-                <div>
-                    {{ tech_tag('FastAPI') }}
-                    {{ tech_tag('Flask') }}
-                    {{ tech_tag('SQLAlchemy') }}
-                    {{ tech_tag('MySQL') }}
-                    {{ tech_tag('SQLite') }}
-                </div>
+            {% endif %}
+            {% for award in resume_facts.awards %}
+            <div class="showcase-achievement">
+                <i class="fas fa-award" aria-hidden="true"></i>
+                <h3 class="showcase-achievement__title">{{ award }}</h3>
+                <p class="showcase-achievement__text">Academic recognition, 2021 - 2026</p>
             </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-brain mr-1"></i> Machine Learning
-                </h6>
-                <div>
-                    {{ tech_tag('PyTorch') }}
-                    {{ tech_tag('ONNX Runtime') }}
-                    {{ tech_tag('jax-js') }}
-                    {{ tech_tag('ResNet-18') }}
-                    {{ tech_tag('Triplet Loss') }}
-                    {{ tech_tag('Reinforcement Learning') }}
-                </div>
+            {% endfor %}
+            {% for cert in resume_facts.certifications %}
+            <div class="showcase-achievement">
+                <i class="fas fa-certificate" aria-hidden="true"></i>
+                <h3 class="showcase-achievement__title">{{ cert.title }}</h3>
+                <p class="showcase-achievement__text">Certification{% if cert.year %}, {{ cert.year }}{% endif %}</p>
             </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-server mr-1"></i> Engineering & Automation
-                </h6>
-                <div>
-                    {{ tech_tag('Arduino') }}
-                    {{ tech_tag('ESP32') }}
-                    {{ tech_tag('Raspberry Pi') }}
-                    {{ tech_tag('NFC (NTAG215)') }}
-                </div>
-            </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-server mr-1"></i> Deployment & Infrastructure
-                </h6>
-                <div>
-                    {{ tech_tag('Docker') }}
-                    {{ tech_tag('Caddy') }}
-                    {{ tech_tag('Cloudflare Tunnel') }}
-                    {{ tech_tag('Gunicorn') }}
-                </div>
-            </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-microchip mr-1"></i> Electronics & Hardware
-                </h6>
-                <div>
-                    {{ tech_tag('Arduino') }}
-                    {{ tech_tag('ESP32') }}
-                    {{ tech_tag('Raspberry Pi') }}
-                    {{ tech_tag('NFC (NTAG215)') }}
-                </div>
-            </div>
-            <div style="margin-bottom: 2rem;">
-                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
-                    <i class="fas fa-mobile-alt mr-1"></i> Mobile
-                </h6>
-                <div>
-                    {{ tech_tag('React Native') }}
-                    {{ tech_tag('Expo') }}
-                </div>
-            </div>
+            {% endfor %}
         </div>
     </div>
 </section>
 
-<section id="education" class="scroll-section" data-scene="education" data-scene-index="04" data-scene-label="Education">
-    <div class="section-separator" data-separator="education" data-separator-index="04" data-separator-label="Education" aria-hidden="true">
+<section id="highlights" class="scroll-section" data-scene="highlights" data-scene-index="04" data-scene-label="Highlights">
+    <div class="section-separator" data-separator="highlights" data-separator-index="04" data-separator-label="Highlights" aria-hidden="true">
         <span class="section-separator__index">04</span>
-        <span class="section-separator__label">Education</span>
+        <span class="section-separator__label">Highlights</span>
     </div>
     <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Education</h2>
-        <p class="section-subtitle" style="text-align: center;">My academic background</p>
+        <h2 class="section-title" style="text-align: center;">Explore the work</h2>
+        <p class="section-subtitle" style="text-align: center;">Switch between engineering categories to see what each one contains</p>
 
-        <div style="max-width: 600px; margin: 0 auto;">
-            <div style="position: relative; padding-left: 2rem; border-left: 2px solid var(--accent);">
-                <div style="position: relative; padding-bottom: 2rem;">
-                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
-                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">2021 - 2026</p>
-                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">BS Mechanical Engineering</h5>
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">Southern Luzon State University</p>
+        <div class="showcase-tabs" data-showcase-tabs>
+            <div class="showcase-tablist" role="tablist" aria-label="Engineering categories">
+                {% for cat in categories %}
+                <button type="button" class="showcase-tab" role="tab" id="showcase-tab-{{ cat.key }}"
+                        aria-controls="showcase-panel-{{ cat.key }}"
+                        aria-selected="{{ 'true' if loop.first else 'false' }}"
+                        tabindex="{{ '0' if loop.first else '-1' }}">
+                    <i class="fas {% if cat.key == 'mechanical-engineering' %}fa-gears{% elif cat.key == 'gaming' %}fa-gamepad{% else %}fa-code{% endif %}" aria-hidden="true"></i>
+                    {{ cat.label }}
+                    <span class="showcase-tab__count">{{ cat.projects | length }}</span>
+                </button>
+                {% endfor %}
+            </div>
+            {% for cat in categories %}
+            <div class="showcase-panel" id="showcase-panel-{{ cat.key }}" role="tabpanel" aria-labelledby="showcase-tab-{{ cat.key }}" data-showcase-panel>
+                <div class="showcase-panel__grid">
+                    {% for slug, project in cat.projects %}
+                    <a class="showcase-hit" href="{{ url_for('projects_blueprint.detail', slug=slug) }}">
+                        <span class="showcase-hit__top">
+                            <span class="showcase-hit__title">{{ project.title }}</span>
+                            {% if project.status %}
+                            <span class="tag tag--status tag--{{ project.status | replace(' ', '-') }}">{{ project.status | title }}</span>
+                            {% endif %}
+                        </span>
+                        <span class="showcase-hit__sub">{{ project.subtitle }}</span>
+                        {% if project.features %}
+                        <span class="showcase-hit__feature">{{ project.features[0] }}</span>
+                        {% endif %}
+                        <span class="showcase-hit__tags">
+                            {% for tech in (project.tech.get('web', []) + project.tech.get('mobile', []) + project.tech.get('lib', []))[:3] %}
+                            <span class="tag">{{ tech }}</span>
+                            {% endfor %}
+                        </span>
+                    </a>
+                    {% endfor %}
                 </div>
-                <div style="position: relative; padding-bottom: 2rem;">
-                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
-                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">2019 - 2021</p>
-                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">STEM Strand</h5>
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">Sacred Heart College Lucena</p>
-                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="showcase-skills">
+            <h3 class="showcase-skills__title">Core disciplines</h3>
+            <div class="showcase-skills__tags">
+                {% for skill in resume_facts.highlight_skills %}
+                {{ tech_tag(skill) }}
+                {% endfor %}
             </div>
         </div>
     </div>
 </section>
 
-<section id="experience" class="scroll-section" data-scene="experience" data-scene-index="05" data-scene-label="Experience">
-    <div class="section-separator" data-separator="experience" data-separator-index="05" data-separator-label="Experience" aria-hidden="true">
+<section id="next" class="scroll-section" data-scene="cta" data-scene-index="05" data-scene-label="Next">
+    <div class="section-separator" data-separator="next" data-separator-index="05" data-separator-label="Next" aria-hidden="true">
         <span class="section-separator__index">05</span>
-        <span class="section-separator__label">Experience</span>
+        <span class="section-separator__label">Next</span>
     </div>
     <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Experience</h2>
-        <p class="section-subtitle" style="text-align: center;">Where I've worked</p>
-
-        <div style="max-width: 600px; margin: 0 auto;">
-            <div style="position: relative; padding-left: 2rem; border-left: 2px solid var(--accent);">
-                <div style="position: relative; padding-bottom: 2rem;">
-                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
-                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">MAR 2024 - APR 2024</p>
-                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">Physical Plant Facilities Department</h5>
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem;">Southern Luzon State University - PTP Program</p>
-                    <ul style="list-style: none; padding: 0; margin: 0;">
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Designed and updated facility layouts and emergency exit plans using AutoCAD
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Inspected emergency lights and fire extinguishers for safety compliance
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Conducted inventory audits and applied asset tags to university property
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Handled daily office operations, documentation, and cross-department communication
-                        </li>
-                    </ul>
-                </div>
-                <div style="position: relative; padding-bottom: 0;">
-                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
-                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">AUG 2025 - NOV 2025</p>
-                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">Freelance Software Developer</h5>
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem;">N/A - Work from Home</p>
-                    <ul style="list-style: none; padding: 0; margin: 0;">
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Developed a full-stack signature verification application using PyTorch, ResNet-18, and Flask to support academic thesis research
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Built a signature verification system using Triplet Loss to compare reference signatures against unknown samples for authentication
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Developed a web-based user interface with Flask for uploading signature samples and viewing real-time verification results
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Integrated PyTorch models into the backend for real-time image processing and model inference
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Created data preprocessing scripts to prepare, normalize, and format signature image datasets for model training
-                        </li>
-                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
-                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
-                            Delivered functional code and technical documentation within project deadlines
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section id="awards" class="scroll-section" data-scene="awards" data-scene-index="06" data-scene-label="Awards">
-    <div class="section-separator" data-separator="awards" data-separator-index="06" data-separator-label="Awards" aria-hidden="true">
-        <span class="section-separator__index">06</span>
-        <span class="section-separator__label">Awards</span>
-    </div>
-    <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Awards & Certifications</h2>
-        <p class="section-subtitle" style="text-align: center;">Recognition and credentials</p>
-        <div style="max-width: 600px; margin: 0 auto;">
-            <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;">
-                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
-                    <i class="fas fa-graduation-cap" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
-                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">DOST Scholar</h6>
-                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">S&T Scholarship 2021-2025</p>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
-                    <i class="fas fa-award" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
-                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Academic Excellence Awardee</h6>
-                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">With Honours 2016-2021</p>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
-                    <i class="fas fa-star" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
-                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Dean's Lister</h6>
-                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">2021-2025</p>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
-                    <i class="fas fa-shield-alt" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
-                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Safety Officer 2</h6>
-                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">DOLE Accredited SO2 - 2024</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section id="contact" class="scroll-section" data-scene="contact" data-scene-index="07" data-scene-label="Contact">
-    <div class="section-separator" data-separator="contact" data-separator-index="07" data-separator-label="Contact" aria-hidden="true">
-        <span class="section-separator__index">07</span>
-        <span class="section-separator__label">Contact</span>
-    </div>
-    <div class="container mx-auto px-4">
-        <h2 class="section-title" style="text-align: center;">Contact</h2>
-        <p class="section-subtitle" style="text-align: center;">Get in touch</p>
-        <div style="display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap;">
-            <a href="mailto:{{ contact_email }}" class="ui-btn ui-btn--primary" style="display: inline-flex; align-items: center; gap: 0.5rem;">
-                <i class="far fa-envelope"></i> Email
+        <h2 class="section-title" style="text-align: center;">Want the full story?</h2>
+        <p class="section-subtitle" style="text-align: center;">Read the background, browse every project, or get in touch</p>
+        <div class="showcase-cta">
+            <a class="showcase-cta__card" href="{{ url_for('about_blueprint.index') }}">
+                <i class="fas fa-user" aria-hidden="true"></i>
+                <h3 class="showcase-cta__title">About Me</h3>
+                <p class="showcase-cta__text">Bio, skills, education, experience, awards and contact in one place.</p>
+                <span class="showcase-cta__link">Open About <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
             </a>
-            <a href="https://github.com/NovaProtocol" target="_blank" rel="noopener" class="ui-btn ui-btn--outline" style="display: inline-flex; align-items: center; gap: 0.5rem;">
-                <i class="fab fa-github"></i> GitHub
+            <a class="showcase-cta__card" href="{{ url_for('projects_blueprint.index') }}">
+                <i class="fas fa-folder-open" aria-hidden="true"></i>
+                <h3 class="showcase-cta__title">Projects</h3>
+                <p class="showcase-cta__text">All {{ project_count }} active projects with previews, tech tags and live status.</p>
+                <span class="showcase-cta__link">Browse Projects <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
             </a>
-            <a href="https://www.linkedin.com/in/khyles-gibrian-ramos/" target="_blank" rel="noopener" class="ui-btn ui-btn--outline" style="display: inline-flex; align-items: center; gap: 0.5rem;">
-                <i class="fab fa-linkedin-in"></i> LinkedIn
+            <a class="showcase-cta__card" href="{{ url_for('about_blueprint.index') }}#contact">
+                <i class="far fa-envelope" aria-hidden="true"></i>
+                <h3 class="showcase-cta__title">Contact</h3>
+                <p class="showcase-cta__text">Email, GitHub, LinkedIn and a copyable address that works without a mail handler.</p>
+                <span class="showcase-cta__link">Get in touch <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
             </a>
         </div>
-        <!-- The address in text, with the same copy control the header panel uses:
-             a mailto needs a mail handler, and this is what works without one. -->
-        <p style="display: flex; justify-content: center; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem;">
-            <span style="font-family: var(--ui-font-mono); font-size: 0.85rem; color: var(--ui-on-surface-variant);">{{ contact_email }}</span>
-            <button type="button" class="ui-btn ui-btn--outline" data-contact-copy data-copy-value="{{ contact_email }}"
-                    title="Copy the address to the clipboard" aria-label="Copy the address to the clipboard">Copy address</button>
-            <span data-contact-status role="status" aria-live="polite" style="font-size: 0.75rem; color: var(--ui-primary);"></span>
-        </p>
     </div>
 </section>
 {% endblock %}
 
-{% block scripts %}{{ super() }}<script src="/static/js/mage-chat.js?v=4"></script>{% endblock %}
+{% block scripts %}{{ super() }}<script src="/static/js/mage-chat.js?v=4"></script><script src="/static/js/status.js?v=1"></script><script src="/static/js/showcase.js?v=1"></script>{% endblock %}
