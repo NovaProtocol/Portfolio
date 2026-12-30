@@ -1,0 +1,160 @@
+/* Hero mage + chat panel.
+   Tokens only: the palette comes from the shared flat design kit, so both the
+   dark and light themes are handled by --ui-* values. */
+
+.hero-grid { position: relative; }
+.hero-arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4;
+    pointer-events: none; overflow: visible; opacity: 0; transition: opacity .3s var(--ui-ease, ease); }
+.hero-arrow.is-ready { opacity: 1; }
+.hero-arrow path { stroke: var(--ui-primary); fill: none; stroke-width: 2.5;
+    stroke-linecap: round; stroke-linejoin: round; }
+.hero-arrow marker path { fill: var(--ui-primary); stroke: none; }
+.hero-grid.is-chat .hero-arrow { opacity: 0; visibility: hidden; }
+
+.hero-talk-btn { white-space: nowrap; }
+.hero-talk-btn:focus-visible, .mage-chat__send:focus-visible, .mage-chat__input:focus-visible {
+    outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+
+.hero-stage { position: relative; width: 100%; max-width: 480px; height: 460px;
+    margin-left: auto; }
+.mage-scene { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .5rem;
+    transition: opacity .28s var(--ui-ease, ease), transform .28s var(--ui-ease, ease); }
+.hero-stage.is-chat .mage-scene { opacity: 0; transform: scale(.94) translateY(6px);
+    pointer-events: none; }
+
+.mage-prompt { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .65rem;
+    border: 1px solid var(--ui-outline); border-radius: 8px;
+    background: color-mix(in srgb, var(--ui-surface-variant) 88%, transparent);
+    color: var(--ui-on-surface-variant); font-family: var(--ui-font-mono);
+    font-size: .74rem; line-height: 1.3; box-shadow: var(--ui-elev-1); }
+.mage-prompt__sig { color: var(--ui-primary); font-weight: 700; }
+.mage-prompt__caret { display: inline-block; width: 6px; height: 12px;
+    background: var(--ui-primary); animation: mage-caret 1s steps(1) infinite; }
+
+.mage { display: block; }
+.mage-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mage--hero { width: min(72%, 248px); }
+
+/* Expression switching: only the groups for the active state are displayed. */
+.mage .mage-eyes--annoyed,
+.mage .mage-brows--annoyed,
+.mage .mage-mouth--annoyed,
+.mage .mage-mouth--talk { display: none; }
+.mage[data-state="annoyed"] .mage-eyes--idle,
+.mage[data-state="annoyed"] .mage-brows--idle,
+.mage[data-state="annoyed"] .mage-mouth--smile { display: none; }
+.mage[data-state="annoyed"] .mage-eyes--annoyed,
+.mage[data-state="annoyed"] .mage-brows--annoyed { display: inline; }
+.mage[data-state="annoyed"] .mage-mouth--annoyed { display: inline; }
+.mage[data-state="talking"] .mage-mouth--smile { display: none; }
+.mage[data-state="talking"] .mage-mouth--talk { display: inline; }
+
+/* Idle: finger tapping, a slight whole-body bob, blinking eyes, prompt caret. */
+.mage[data-state="idle"] .mage-svg { animation: mage-bob 2.8s ease-in-out infinite; }
+.mage[data-state="idle"] .mage-eyes--idle { animation: mage-blink 4.2s ease-in-out infinite;
+    transform-box: view-box; transform-origin: 120px 124px; }
+.mage[data-state="idle"] .finger { animation: mage-tap .38s ease-in-out infinite alternate;
+    transform-box: fill-box; transform-origin: center top; }
+.mage[data-state="idle"] .finger--2 { animation-delay: .12s; }
+.mage[data-state="idle"] .finger--3 { animation-delay: .24s; }
+
+/* Waiting for an answer: mouth flap, head nod, right-hand gesture. */
+.mage[data-state="talking"] .mage-svg { animation: mage-talk-bob .9s ease-in-out infinite alternate; }
+.mage[data-state="talking"] .mage-head { animation: mage-nod .65s ease-in-out infinite alternate;
+    transform-box: view-box; transform-origin: 120px 180px; }
+.mage[data-state="talking"] .mage-arm--right { animation: mage-gesture .7s ease-in-out infinite alternate;
+    transform-box: view-box; transform-origin: 152px 204px; }
+.mage[data-state="talking"] .mage-mouth--talk { animation: mage-talk-mouth .3s ease-in-out infinite alternate;
+    transform-box: view-box; transform-origin: 120px 165px; }
+
+@keyframes mage-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes mage-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@keyframes mage-tap { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes mage-caret { 50% { opacity: 0; } }
+@keyframes mage-talk-bob { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-2px) rotate(1deg); } }
+@keyframes mage-nod { from { transform: rotate(-1.5deg); } to { transform: rotate(2deg); } }
+@keyframes mage-gesture { from { transform: rotate(0deg); } to { transform: rotate(-7deg); } }
+@keyframes mage-talk-mouth { from { transform: scaleY(.62); } to { transform: scaleY(1.08); } }
+
+/* Chat panel: replaces the scene inside the same fixed-height stage. */
+.mage-chat { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
+    overflow: hidden; border: 1px solid var(--ui-outline); border-radius: 14px;
+    background: var(--ui-surface); color: var(--ui-on-surface);
+    box-shadow: var(--ui-elev-3); font-family: var(--ui-font-body); font-size: .88rem;
+    opacity: 0; transform: scale(.97) translateY(8px);
+    transition: opacity .28s var(--ui-ease, ease), transform .28s var(--ui-ease, ease); }
+.mage-chat[hidden] { display: none; }
+.hero-stage.is-chat .mage-chat { opacity: 1; transform: none; }
+.mage-chat__head { display: flex; align-items: center; gap: .65rem; padding: .55rem .85rem;
+    border-bottom: 1px solid var(--ui-outline); background: var(--ui-surface-variant); }
+.mage--avatar { flex: 0 0 auto; width: 42px; }
+.mage--avatar .mage-svg { animation: none !important; }
+.mage--avatar .mage-arm, .mage--avatar .mage-head, .mage--avatar .mage-mouth--talk { animation: none !important; }
+.mage-chat__meta { min-width: 0; }
+.mage-chat__name { margin: 0; font-weight: 700; font-size: .92rem; line-height: 1.25; }
+.mage-chat__status { margin: 0; min-height: 1.15em; font-size: .74rem;
+    color: var(--ui-on-surface-variant); }
+.mage-chat__messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: .8rem;
+    display: flex; flex-direction: column; gap: .5rem; overscroll-behavior: contain;
+    scrollbar-width: thin; }
+.mage-chat__empty { margin: auto 0; padding: 0 .4rem; text-align: center;
+    color: var(--ui-on-surface-variant); font-size: .82rem; line-height: 1.5; }
+.mage-msg { max-width: 86%; padding: .5rem .7rem; border: 1px solid var(--ui-outline);
+    border-radius: 12px; font-size: .84rem; line-height: 1.45; white-space: pre-wrap;
+    overflow-wrap: anywhere; }
+.mage-msg--user { align-self: flex-end; border-bottom-right-radius: 4px;
+    background: color-mix(in srgb, var(--ui-primary) 18%, var(--ui-surface-variant));
+    color: var(--ui-on-surface); }
+.mage-msg--assistant { align-self: flex-start; border-bottom-left-radius: 4px;
+    background: var(--ui-surface-variant); color: var(--ui-on-surface); }
+.mage-msg--pending { display: inline-flex; gap: .18rem; padding: .45rem .7rem; }
+.mage-msg__dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ui-on-surface-variant);
+    animation: mage-dot 1s ease-in-out infinite; }
+.mage-msg__dot:nth-child(2) { animation-delay: .15s; }
+.mage-msg__dot:nth-child(3) { animation-delay: .3s; }
+@keyframes mage-dot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+
+.mage-chat__form { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem .35rem;
+    border-top: 1px solid var(--ui-outline); background: var(--ui-surface); }
+.mage-chat__input { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 .75rem;
+    border: 1px solid var(--ui-outline); border-radius: 10px; background: var(--ui-surface);
+    color: var(--ui-on-surface); font: inherit; font-size: .86rem; }
+.mage-chat__input::placeholder { color: var(--ui-on-surface-variant); opacity: .85; }
+.mage-chat__input:focus { outline: none; border-color: var(--ui-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-primary) 35%, transparent); }
+.mage-chat__input:disabled { opacity: .6; cursor: not-allowed; }
+.mage-chat__send { flex: 0 0 auto; padding: 8px 14px; font-size: .82rem; }
+.mage-chat__send:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.mage-chat__note { margin: 0; padding: 0 .85rem .55rem; min-height: 1.05em;
+    font-size: .74rem; line-height: 1.4; color: var(--ui-error); }
+.mage-chat__note:empty { color: transparent; }
+.mage-chat.is-unavailable .mage-chat__name { color: var(--ui-on-surface-variant); }
+
+.mage-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 1023.98px) {
+    .hero-stage { height: 440px; margin-inline: auto; }
+}
+@media (max-width: 420px) {
+    .hero-actions { gap: .5rem !important; }
+    .hero-actions .ui-btn { padding: 9px 11px; font-size: .8rem; gap: 5px; }
+    .hero-actions .ui-btn i { display: none; }
+    .hero-stage { height: 430px; }
+    .mage--hero { width: min(68%, 220px); }
+    .mage-chat__head { padding: .45rem .7rem; }
+    .mage-chat__messages { padding: .65rem; }
+    .mage-chat__form { padding: .5rem .6rem .3rem; }
+    .mage-chat__note { padding-inline: .7rem; }
+    .mage-chat__input { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-arrow, .mage-scene, .mage-chat { transition: none !important; }
+    .mage-svg, .mage-head, .mage-arm, .mage-mouth--talk, .mage-eyes--idle,
+    .finger, .mage-prompt__caret, .mage-msg__dot {
+        animation: none !important;
+    }
+    .mage[data-state="talking"] .mage-mouth--talk { display: inline; }
+}

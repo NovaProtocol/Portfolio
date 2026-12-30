@@ -2,10 +2,22 @@
 
 {% block title %}Nova | Software Engineer{% endblock %}
 
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/mage-chat.css?v=1">
+{% endblock %}
+
 {% block content %}
 <section style="min-height: calc(100vh - 70px); display: flex; align-items: center; padding: 4rem 0;">
     <div class="container mx-auto px-4">
-        <div class="grid lg:grid-cols-2 gap-8 items-center">
+        <div class="hero-grid grid lg:grid-cols-2 gap-8 items-center">
+            <svg class="hero-arrow" id="hero-arrow" aria-hidden="true" focusable="false">
+                <defs>
+                    <marker id="hero-arrow-head" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+                        <path d="M1 1 L10 6 L1 11 Z"></path>
+                    </marker>
+                </defs>
+                <path id="hero-arrow-path" d="" marker-end="url(#hero-arrow-head)"></path>
+            </svg>
             <div class="min-w-0">
                 <p style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; margin-bottom: 0.75rem;">
                     <i class="fas fa-terminal mr-2"></i>Hi, my name is
@@ -21,64 +33,176 @@
                     and configures networks. I work across the stack, from FastAPI backends
                     and React Native mobile apps to Docker networking and Cloudflare Tunnel.
                 </p>
-                <div class="flex flex-wrap gap-2" style="gap: 0.75rem;">
+                <div class="hero-actions flex flex-wrap gap-2" style="gap: 0.75rem;">
                     <a href="{{ url_for('projects_blueprint.index') }}" class="ui-btn ui-btn--primary">
                         <i class="fas fa-folder-open mr-2"></i>See Projects
                     </a>
-                    <a href="#contact" class="ui-btn ui-btn--outline">
-                        <i class="far fa-envelope mr-2"></i>Contact
+                    <a href="#contact" class="ui-btn ui-btn--outline" id="hero-contact-btn">
+                        <i class="far fa-envelope mr-2"></i>Contact me
                     </a>
+                    <button type="button" class="ui-btn ui-btn--primary hero-talk-btn" id="talk-to-this-guy"
+                            aria-controls="mage-chat-panel" aria-expanded="false">
+                        <i class="fas fa-comments" aria-hidden="true"></i>Talk to this guy
+                    </button>
                 </div>
             </div>
-            <div class="hidden lg:block">
-                <div id="code-window" style="border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-secondary);">
-                    <div style="display: flex; align-items: center; padding: 0.65rem 1rem; border-bottom: 1px solid var(--border);">
-                        <div style="display: flex; gap: 6px; margin-right: 1rem;">
-                            <span style="width: 10px; height: 10px; border-radius: 50%; background: #ff5f56;"></span>
-                            <span style="width: 10px; height: 10px; border-radius: 50%; background: #ffbd2e;"></span>
-                            <span style="width: 10px; height: 10px; border-radius: 50%; background: #27c93f;"></span>
-                        </div>
-                        <span id="file-name" style="color: var(--text-secondary); font-size: 0.78rem; font-family: 'JetBrains Mono', monospace;">deploy.py</span>
+            <div class="hero-stage" id="hero-stage">
+                <div class="mage-scene" id="mage-scene">
+                    <div class="mage-prompt" aria-hidden="true">
+                        <span class="mage-prompt__sig">&gt;_</span>
+                        <span class="mage-prompt__text">ask me about Nova</span>
+                        <span class="mage-prompt__caret"></span>
                     </div>
-                    <div style="display: flex; padding: 1rem 0;">
-                        <div id="code-lines" style="color: var(--text-secondary); font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; line-height: 1.6; padding: 0 0.8rem; text-align: right; user-select: none; opacity: 0.4;"></div>
-                        <div id="code-content" style="color: var(--text-secondary); font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; line-height: 1.6; flex: 1; position: relative; min-height: 320px;">
-                            <span id="typed-code" style="white-space: pre;"></span>
-                        </div>
-                    </div>
-                    <div id="terminal-output" style="border-top: 1px solid var(--border); padding: 0.75rem 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.5; background: rgba(0,0,0,0.3); min-height: 60px;">
-                        <div id="output-lines"></div>
-                        <span id="output-cursor" style="background: var(--accent); width: 6px; height: 1em; display: none; vertical-align: text-bottom; animation: blink 1s step-end infinite;"></span>
+                    <div class="mage mage--hero" id="mage-hero" data-state="idle" aria-hidden="true">
+                        <svg class="mage-svg" viewBox="0 0 240 334" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                            <ellipse cx="120" cy="321" rx="68" ry="9" fill="#000" opacity=".18"/>
+                            <g class="mage-body">
+                                <g class="mage-shoes">
+                                    <ellipse cx="96" cy="313" rx="25" ry="9" fill="#9aa0a8"/>
+                                    <path d="M74 301 C74 289 90 284 103 289 C112 293 116 300 116 306 L116 311 C102 316 85 315 74 310 Z" fill="#17161c"/>
+                                    <path d="M77 303 C89 307 104 307 115 303" stroke="#3a3846" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                    <ellipse cx="144" cy="313" rx="25" ry="9" fill="#9aa0a8"/>
+                                    <path d="M166 301 C166 289 150 284 137 289 C128 293 124 300 124 306 L124 311 C138 316 155 315 166 310 Z" fill="#17161c"/>
+                                    <path d="M163 303 C151 307 136 307 125 303" stroke="#3a3846" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                </g>
+                                <g class="mage-robe">
+                                    <path d="M72 282 C66 250 68 214 82 196 C96 184 144 184 158 196 C172 214 174 250 168 282 C142 294 98 294 72 282 Z" fill="#1d1b24"/>
+                                    <path d="M158 196 C172 214 174 250 168 282 C160 286 151 289 142 291 C150 260 150 222 140 194 Z" fill="#15141b" opacity=".65"/>
+                                    <path d="M80 284 l9 8 M101 293 l4 8 M122 295 v8 M143 292 l-4 8 M164 285 l-9 8" stroke="#3b3848" stroke-width="3" stroke-linecap="round" fill="none"/>
+                                    <path d="M74 279 C100 290 142 290 166 279" stroke="#343140" stroke-width="3" fill="none" stroke-linecap="round"/>
+                                </g>
+                                <g class="mage-arm mage-arm--left">
+                                    <path d="M84 197 C66 204 52 230 46 266 C52 271 62 274 72 272 C75 248 82 224 94 209 Z" fill="#1d1b24"/>
+                                    <path d="M46 266 C52 271 62 274 72 272 L71 265 C62 267 53 265 47 261 Z" fill="#7e1626"/>
+                                    <path d="M82 198 C72 214 65 238 62 260" stroke="#353242" stroke-width="3" fill="none" stroke-linecap="round"/>
+                                </g>
+                                <g class="mage-arm mage-arm--right">
+                                    <path d="M156 197 C174 204 188 230 194 266 C188 271 178 274 168 272 C165 248 158 224 146 209 Z" fill="#1d1b24"/>
+                                    <path d="M194 266 C188 271 178 274 168 272 L169 265 C178 267 187 265 193 261 Z" fill="#7e1626"/>
+                                    <path d="M158 198 C168 214 175 238 178 260" stroke="#353242" stroke-width="3" fill="none" stroke-linecap="round"/>
+                                </g>
+                                <g class="mage-hand mage-hand--left">
+                                    <ellipse cx="59" cy="277" rx="11" ry="10" fill="#ffe3cf"/>
+                                    <g class="finger finger--1"><rect x="51" y="279" width="5" height="11" rx="2.5" fill="#ffe3cf" stroke="#e7b79d" stroke-width="1"/></g>
+                                    <g class="finger finger--2"><rect x="57" y="281" width="5" height="12" rx="2.5" fill="#ffe3cf" stroke="#e7b79d" stroke-width="1"/></g>
+                                    <g class="finger finger--3"><rect x="63" y="279" width="5" height="10" rx="2.5" fill="#ffe3cf" stroke="#e7b79d" stroke-width="1"/></g>
+                                </g>
+                                <g class="mage-hand mage-hand--right">
+                                    <ellipse cx="181" cy="277" rx="11" ry="10" fill="#ffe3cf"/>
+                                    <g class="finger finger--1"><rect x="172" y="279" width="5" height="10" rx="2.5" fill="#ffe3cf" stroke="#e7b79d" stroke-width="1"/></g>
+                                    <g class="finger finger--2"><rect x="178" y="281" width="5" height="12" rx="2.5" fill="#ffe3cf" stroke="#e7b79d" stroke-width="1"/></g>
+                                    <g class="finger finger--3"><rect x="184" y="279" width="5" height="11" rx="2.5" fill="#ffe3cf" stroke="#e7b79d" stroke-width="1"/></g>
+                                </g>
+                                <path d="M84 190 Q120 198 156 190 L166 207 Q142 220 120 236 Q98 220 74 207 Z" fill="#7e1626"/>
+                                <path d="M88 194 Q120 202 152 194" stroke="#5c0f1b" stroke-width="3" fill="none" stroke-linecap="round"/>
+                                <path d="M102 190 L120 214 L138 190 Q120 196 102 190 Z" fill="#f7f4ee"/>
+                                <path d="M106 191 L120 204 L134 191 L132 187 Q120 192 108 187 Z" fill="#fffdf8"/>
+                                <path d="M113 199 L127 199 L124 209 L116 209 Z" fill="#68752f"/>
+                                <path d="M116 208 L124 208 L129 243 L120 252 L111 243 Z" fill="#7d8a3a"/>
+                                <path d="M124 208 L129 243 L120 252 L120 208 Z" fill="#68752f" opacity=".75"/>
+                                <g fill="#c3cf7a">
+                                    <circle cx="120" cy="217" r="1.8"/>
+                                    <circle cx="115" cy="226" r="1.8"/>
+                                    <circle cx="124" cy="232" r="1.8"/>
+                                    <circle cx="118" cy="241" r="1.8"/>
+                                </g>
+                                <g class="mage-medallion">
+                                    <path d="M101 204 Q107 242 116 251 M139 204 Q133 242 124 251" stroke="#aeb5bf" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                    <circle cx="120" cy="255" r="12" fill="#c9ced6" stroke="#8a919b" stroke-width="2"/>
+                                    <circle cx="120" cy="255" r="7.5" fill="#eef1f5" stroke="#aeb5bf" stroke-width="1"/>
+                                    <path d="M120 249 l4.5 6 l-4.5 6 l-4.5 -6 Z" fill="#8a919b"/>
+                                </g>
+                            </g>
+                            <g class="mage-head">
+                                <path d="M50 118 C40 74 70 34 120 32 C170 34 200 74 190 118 C194 144 182 166 168 176 L72 176 C58 166 46 144 50 118 Z" fill="#33241d"/>
+                                <ellipse cx="57" cy="127" rx="9" ry="12" fill="#f7d3ba"/>
+                                <ellipse cx="183" cy="127" rx="9" ry="12" fill="#f7d3ba"/>
+                                <ellipse cx="57" cy="127" rx="4" ry="6" fill="#e8b499" opacity=".7"/>
+                                <ellipse cx="183" cy="127" rx="4" ry="6" fill="#e8b499" opacity=".7"/>
+                                <path d="M60 108 C60 70 86 48 120 48 C154 48 180 70 180 108 C180 150 156 178 120 181 C84 178 60 150 60 108 Z" fill="#ffe3cf"/>
+                                <path d="M72 158 C90 174 150 174 168 158 C156 176 138 181 120 181 C102 181 84 176 72 158 Z" fill="#f3c7ae" opacity=".55"/>
+                                <path d="M54 116 C44 78 68 40 120 38 C172 40 196 78 186 116 C180 104 174 96 168 88 C166 100 156 108 146 104 C146 92 140 82 132 76 C128 92 114 100 102 94 C100 82 94 74 86 70 C84 88 72 100 64 100 C62 106 58 112 54 116 Z" fill="#3b2a22"/>
+                                <path d="M54 96 C46 116 48 140 58 156 C62 140 62 120 66 108 Z" fill="#3b2a22"/>
+                                <path d="M186 96 C194 116 192 140 182 156 C178 140 178 120 174 108 Z" fill="#3b2a22"/>
+                                <path d="M82 48 C72 34 66 24 68 14 C78 22 88 30 94 40 Z" fill="#3b2a22"/>
+                                <path d="M98 38 C94 24 98 14 104 8 C108 20 108 30 106 40 Z" fill="#3b2a22"/>
+                                <path d="M116 40 C116 26 122 14 130 8 C132 20 130 32 126 42 Z" fill="#3b2a22"/>
+                                <path d="M150 48 C160 34 172 26 182 24 C176 36 168 46 158 54 Z" fill="#3b2a22"/>
+                                <path d="M52 92 C40 96 32 106 28 116 C40 112 48 108 56 104 Z" fill="#3b2a22"/>
+                                <path d="M188 92 C200 96 208 106 212 116 C200 112 192 108 184 104 Z" fill="#3b2a22"/>
+                                <path d="M82 62 C94 50 110 44 126 44 M150 56 C160 64 168 76 172 88 M70 72 C74 62 82 54 90 50" stroke="#5a4032" stroke-width="3" fill="none" stroke-linecap="round"/>
+                                <path d="M78 98 Q92 92 106 98 M134 98 Q148 92 162 98" class="mage-brows--idle" stroke="#2c1e18" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                                <path d="M78 92 L106 102 M162 92 L134 102" class="mage-brows--annoyed" stroke="#2c1e18" stroke-width="6" fill="none" stroke-linecap="round"/>
+                                <g class="mage-eyes--idle">
+                                    <ellipse cx="93" cy="124" rx="16" ry="18" fill="#fff" stroke="#2a1a12" stroke-width="2"/>
+                                    <circle cx="94" cy="125" r="12" fill="#6b3f23"/>
+                                    <circle cx="94" cy="126" r="6" fill="#2a1a12"/>
+                                    <circle cx="89" cy="119" r="4" fill="#fff"/>
+                                    <circle cx="99" cy="130" r="2" fill="#fff" opacity=".85"/>
+                                    <ellipse cx="147" cy="124" rx="16" ry="18" fill="#fff" stroke="#2a1a12" stroke-width="2"/>
+                                    <circle cx="146" cy="125" r="12" fill="#6b3f23"/>
+                                    <circle cx="146" cy="126" r="6" fill="#2a1a12"/>
+                                    <circle cx="141" cy="119" r="4" fill="#fff"/>
+                                    <circle cx="151" cy="130" r="2" fill="#fff" opacity=".85"/>
+                                </g>
+                                <g class="mage-eyes--annoyed">
+                                    <path d="M78 121 Q93 112 108 121 Q107 136 93 138 Q80 135 78 121 Z" fill="#fff" stroke="#2a1a12" stroke-width="2"/>
+                                    <circle cx="98" cy="128" r="9" fill="#6b3f23"/>
+                                    <circle cx="98" cy="129" r="4.5" fill="#2a1a12"/>
+                                    <circle cx="94" cy="125" r="2.5" fill="#fff"/>
+                                    <path d="M77 121 Q93 111 109 121" stroke="#2a1a12" stroke-width="4" fill="none" stroke-linecap="round"/>
+                                    <path d="M132 121 Q147 112 162 121 Q160 135 147 138 Q133 136 132 121 Z" fill="#fff" stroke="#2a1a12" stroke-width="2"/>
+                                    <circle cx="152" cy="128" r="9" fill="#6b3f23"/>
+                                    <circle cx="152" cy="129" r="4.5" fill="#2a1a12"/>
+                                    <circle cx="148" cy="125" r="2.5" fill="#fff"/>
+                                    <path d="M131 121 Q147 111 163 121" stroke="#2a1a12" stroke-width="4" fill="none" stroke-linecap="round"/>
+                                </g>
+                                <ellipse cx="76" cy="146" rx="12" ry="7" fill="#ff8f9a" opacity=".5"/>
+                                <ellipse cx="164" cy="146" rx="12" ry="7" fill="#ff8f9a" opacity=".5"/>
+                                <path d="M120 139 q3 3 6 0" stroke="#d99a80" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                <g class="mage-mouths">
+                                    <g class="mage-mouth--smile">
+                                        <path d="M97 153 Q120 159 143 153 Q139 176 120 179 Q101 176 97 153 Z" fill="#5a1e1e" stroke="#4a1717" stroke-width="1.5"/>
+                                        <path d="M101 156 Q120 161 139 156 L136 164 Q120 168 104 164 Z" fill="#fff"/>
+                                        <path d="M109 174 Q120 168 131 174 Q127 178 120 179 Q113 178 109 174 Z" fill="#d97b7b"/>
+                                    </g>
+                                    <path class="mage-mouth--annoyed" d="M102 163 Q120 155 138 163" stroke="#4a1717" stroke-width="5" fill="none" stroke-linecap="round"/>
+                                    <g class="mage-mouth--talk">
+                                        <ellipse cx="120" cy="165" rx="12" ry="10" fill="#5a1e1e" stroke="#4a1717" stroke-width="1.5"/>
+                                        <path d="M109 159 Q120 162 131 159 L128 165 Q120 168 112 165 Z" fill="#fff"/>
+                                        <path d="M112 171 Q120 167 128 171 Q124 175 120 175 Q116 175 112 171 Z" fill="#d97b7b"/>
+                                    </g>
+                                </g>
+                            </g>
+                        </svg>
                     </div>
                 </div>
+                <section class="mage-chat" id="mage-chat-panel" aria-label="Chat with Nova's mage" hidden>
+                    <header class="mage-chat__head">
+                        <div class="mage mage--avatar" id="mage-avatar" data-state="annoyed" aria-hidden="true"></div>
+                        <div class="mage-chat__meta">
+                            <p class="mage-chat__name">Ask the mage</p>
+                            <p class="mage-chat__status" id="mage-chat-status" role="status" aria-live="polite"></p>
+                        </div>
+                    </header>
+                    <div class="mage-chat__messages" id="mage-chat-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Chat messages">
+                        <p class="mage-chat__empty" id="mage-chat-empty">Ask me about Nova's projects, skills, or experience.</p>
+                    </div>
+                    <form class="mage-chat__form" id="mage-chat-form" novalidate>
+                        <label class="mage-visually-hidden" for="mage-chat-input">Ask a question</label>
+                        <input class="mage-chat__input" id="mage-chat-input" name="message" type="text"
+                               maxlength="2000" placeholder="Ask about projects, skills, or experience"
+                               autocomplete="off" enterkeyhint="send" aria-describedby="mage-chat-note">
+                        <button type="submit" class="ui-btn ui-btn--primary mage-chat__send" id="mage-chat-send">Send</button>
+                    </form>
+                    <p class="mage-chat__note" id="mage-chat-note" role="status" aria-live="polite"></p>
+                </section>
             </div>
-            <link rel="stylesheet" href="/static/vendor/highlight/11.11.1/atom-one-dark.min.css">
-            <style>
-                @keyframes blink { 50% { opacity: 0; } }
-                @keyframes autocomplete-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
-                .auto-popup { position: absolute; left: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0; z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,0.4); animation: autocomplete-in 0.15s ease-out; }
-                .auto-item { padding: 0.25rem 0.75rem; font-size: 0.78rem; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; white-space: nowrap; display: flex; align-items: center; gap: 0.5rem; }
-                .auto-item.active { background: var(--accent-dim); color: var(--accent); }
-                .auto-item .kind { color: #8888a0; font-size: 0.7rem; background: var(--border); padding: 0 0.35rem; border-radius: 3px; }
-                .cursor { background: var(--accent); width: 7px; height: 1.2em; display: inline-block; vertical-align: text-bottom; animation: blink 1s step-end infinite; }
-                .hljs { background: transparent !important; padding: 0 !important; }
-            </style>
-            <script src="/static/vendor/highlight/11.11.1/highlight.min.js"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/engine.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/registrar.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/flask.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/docker.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/caddy.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/cloudflare.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/gunicorn.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/git.js') }}?v=3"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos/react-native.js') }}?v=1"></script>
-            <script src="{{ url_for('static', filename='js/code-demo/demos.js') }}?v=3"></script>
         </div>
     </div>
 </section>
 
-<section id="bio" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="bio" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
     <div class="container mx-auto px-4">
         <div class="flex justify-center">
             <div class="w-full max-w-3xl">
@@ -96,7 +220,7 @@
     </div>
 </section>
 
-<section id="skills" style="padding: 5rem 0; border-top: 1px solid var(--border); background: var(--bg-secondary);">
+<section id="skills" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Skills</h2>
         <p class="section-subtitle" style="text-align: center;">Technologies I work with</p>
@@ -195,7 +319,7 @@
     </div>
 </section>
 
-<section id="education" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="education" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Education</h2>
         <p class="section-subtitle" style="text-align: center;">My academic background</p>
@@ -219,7 +343,7 @@
     </div>
 </section>
 
-<section id="experience" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="experience" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Experience</h2>
         <p class="section-subtitle" style="text-align: center;">Where I've worked</p>
@@ -287,7 +411,7 @@
     </div>
 </section>
 
-<section id="awards" style="padding: 5rem 0; border-top: 1px solid var(--border); background: var(--bg-secondary);">
+<section id="awards" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Awards & Certifications</h2>
         <p class="section-subtitle" style="text-align: center;">Recognition and credentials</p>
@@ -318,7 +442,7 @@
     </div>
 </section>
 
-<section id="contact" style="padding: 5rem 0; border-top: 1px solid var(--border);">
+<section id="contact" class="scroll-section" style="padding: 5rem 0; border-top: 1px solid var(--border);">
     <div class="container mx-auto px-4">
         <h2 class="section-title" style="text-align: center;">Contact</h2>
         <p class="section-subtitle" style="text-align: center;">Get in touch</p>
@@ -344,3 +468,5 @@
     </div>
 </section>
 {% endblock %}
+
+{% block scripts %}{{ super() }}<script src="/static/js/mage-chat.js?v=1"></script>{% endblock %}
