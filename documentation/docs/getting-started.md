@@ -19,6 +19,10 @@ supplies them; there is no `.env` file in the image.
 | `DEPLOYMENT_TYPE` | Yes in Compose | `debug` in Settings | `DEBUG` enables debug mode; `PRODUCTION` enables production cache headers |
 | `SECRET_KEY` | No | unset | Reserved; the app validates the field but does not use it |
 | `CONTACT_EMAIL` | No | address in `apps/config.py` | Contact address shown in the header and home page |
+| `CHATBOT_API_URL` | No | empty | OpenAI-compatible base URL for `/api/chat`; required with the key to enable chat |
+| `CHATBOT_API_KEY` | No | empty | Provider key; server-side only |
+| `CHATBOT_MODEL` | No | `default` | Model id sent to the provider |
+| `CHATBOT_SYSTEM_PROMPT` | No | built-in prompt | Server-side system prompt prepended to chat requests |
 
 `.env.example` lists the deployment variables. Export them in the shell instead
 of copying the file into place.
@@ -54,6 +58,7 @@ reload in debug mode.
 | `http://127.0.0.1:8000/projects/status` | Cached online status JSON for projects with URLs |
 | `http://127.0.0.1:8000/projects/info/snake/` | Project detail example |
 | `http://127.0.0.1:8000/resume/` | Resume hub |
+| `http://127.0.0.1:8000/api/chat` | `POST` chat backend; 503 `CHATBOT_UNAVAILABLE` when unconfigured |
 
 ## Run with Docker
 

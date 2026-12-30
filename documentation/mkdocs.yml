@@ -52,6 +52,7 @@ nav:
   - Getting Started: getting-started.md
   - Architecture: architecture.md
   - Caching: caching.md
+  - Chatbot: chatbot.md
   - Blueprints:
       - Home: blueprints/home.md
       - Projects: blueprints/projects.md

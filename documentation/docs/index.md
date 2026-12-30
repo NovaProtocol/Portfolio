@@ -49,6 +49,7 @@ work while the repository is private.
 | [Templates and Static](templates-static.md) | Templates, static files, local assets |
 | [Docker and Deployment](docker.md) | Compose, Dockerfile, Caddy |
 | [Caching](caching.md) | Cache-Control policy |
+| [Chatbot](chatbot.md) | `/api/chat` backend, env config, limits and errors |
 
 ## Project Map
 
@@ -58,13 +59,14 @@ Portfolio/
 |-- wsgi.py                # ASGI target wsgi:app
 |-- apps/
 |   |-- __init__.py        # create_app() factory
+|   |-- chat.py            # chat validation and provider call
 |   |-- config.py          # Settings and get_config()
 |   |-- data.py            # project catalog entries
 |   |-- errors.py          # JSON and HTML error responses
 |   |-- middleware.py      # request id and security headers
 |   |-- tags.py            # technology tag links
 |   |-- templating.py      # Jinja2 environment and filters
-|   |-- routes/            # home, projects and resume routers
+|   |-- routes/            # home, projects, resume and chat routers
 |   `-- templates/         # shared shell and per-app templates
 |-- cache_policy.py        # Cache-Control middleware
 |-- static/                # compiled CSS, JavaScript, images, vendored assets

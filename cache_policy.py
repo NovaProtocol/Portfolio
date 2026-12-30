@@ -40,10 +40,9 @@ def _cache_control_for(path: str) -> str:
     if path.startswith(_STATIC_PREFIX):
         return _public_max_age(_STATIC_MAX_AGE)
     if path.startswith(_API_PREFIXES):
-        # The app serves no API today, but the rule is stated anyway: an API
-        # answer is per-visitor and may be gated, so a shared cache must never
-        # hold one. Without this branch a future `/api/` route would inherit the
-        # HTML lifespan below.
+        # API answers (`/api/chat`) are per-visitor, so a shared cache must
+        # never hold one. Without this branch an `/api/` route would inherit
+        # the HTML lifespan below.
         return "private, no-store"
     if path in _MISC_PATHS:
         return _public_max_age(_MISC_MAX_AGE)

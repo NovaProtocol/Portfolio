@@ -32,8 +32,8 @@ Debug mode disables caching. All lifespans below apply only in production.
 | HTML | everything else | `no-store` | `private, max-age=300` |
 
 The middleware checks path classes in that order, so an `/api/` path wins over
-the other classes. The app has no `/api/` route today; the branch is present so
-a future API route cannot inherit the HTML lifespan.
+the other classes. `/api/chat` is the API route and receives `private,
+no-store`; the route also sends `Cache-Control: no-store` itself.
 
 The lifespans are constants at the top of `cache_policy.py`:
 

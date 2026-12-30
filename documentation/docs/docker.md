@@ -18,6 +18,10 @@ services:
     restart: unless-stopped
     environment:
       DEPLOYMENT_TYPE: ${DEPLOYMENT_TYPE:?DEPLOYMENT_TYPE is required}
+      CHATBOT_API_URL: ${CHATBOT_API_URL:-}
+      CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
+      CHATBOT_MODEL: ${CHATBOT_MODEL:-}
+      CHATBOT_SYSTEM_PROMPT: ${CHATBOT_SYSTEM_PROMPT:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 30s
@@ -108,8 +112,17 @@ The Compose healthcheck calls `/health` inside the app container.
 | `DEPLOYMENT_TYPE` | Yes | `app` environment | `DEBUG` or `PRODUCTION`; Compose requires it |
 | `SECRET_KEY` | No | app environment | Reserved and unused |
 | `CONTACT_EMAIL` | No | app environment | Contact address rendered by templates |
+| `CHATBOT_API_URL` | No | app environment | OpenAI-compatible base URL passed via Compose `${CHATBOT_API_URL:-}`; chat is off when empty or the key is empty |
+| `CHATBOT_API_KEY` | No | app environment | Chat provider key passed via `${CHATBOT_API_KEY:-}`; never committed or served |
+| `CHATBOT_MODEL` | No | app environment | Chat model id passed via `${CHATBOT_MODEL:-}`; defaults to `default` in code |
+| `CHATBOT_SYSTEM_PROMPT` | No | app environment | Server-side system prompt passed via `${CHATBOT_SYSTEM_PROMPT:-}`; editable and applied on restart |
 
 ## Operations
+
+Compose interpolates the `CHATBOT_*` variables from the shell; keep secrets
+out of the repository and export them before `docker compose up`. The image
+removes `.env`, so configuration reaches the app only through the container
+environment.
 
 ```bash
 export DEPLOYMENT_TYPE=PRODUCTION
