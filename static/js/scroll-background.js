@@ -1,11 +1,13 @@
 /* Multi-layer scroll parallax backdrop and foreground scroll indicators.
    One continuous backdrop covers the whole page with four depth layers (far,
    mid, near, foreground overlay) that translate at their own rate across the
-   full scroll. Each home section keeps a solid separator block and selects the
-   backdrop accent from the active section as it crosses the viewport probe;
-   the same layers and mechanisms stay in place and recolor smoothly. Running
-   parts turn with scroll progress, idle parts stay locked, and no content is
-   hidden or revealed on scroll. */
+   full scroll. Shared source parts are mounted once per section band inside
+   each layer, with each band clipped to its section rect in the viewport and
+   carrying that section's accent. The clip edges track the solid separator
+   blocks synchronously on scroll, so accent colour changes at the section
+   boundary while the same mechanisms continue across it. Running parts turn
+   with scroll progress, idle parts stay locked, and no content is hidden or
+   revealed on scroll. */
 (function () {
     var root = document.documentElement;
     var bg = document.getElementById('scroll-bg');
@@ -21,6 +23,11 @@
     }
 
     var sections = Array.prototype.slice.call(document.querySelectorAll('.scroll-section'));
+    sections.forEach(function (section, idx) {
+        section._sceneId = section.dataset.scene || section.id || ('section-' + (idx + 1));
+        section._sceneIndex = section.dataset.sceneIndex || String(idx + 1).padStart(2, '0');
+        section._sceneLabel = section.dataset.sceneLabel || section._sceneId;
+    });
     var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     var reduced = motionQuery ? motionQuery.matches : false;
     var hidden = false;
@@ -29,11 +36,20 @@
     var viewportHeight = 0;
     var docHeight = 0;
     var maxScroll = 0;
+    var layerHeight = 0;
     var activeSection = null;
     var bar = document.querySelector('.scroll-progress__bar');
     var railDot = document.querySelector('.scroll-rail__dot');
-    var glowA = bg.querySelector('.scroll-bg__glow--a');
-    var glowB = bg.querySelector('.scroll-bg__glow--b');
+    var glowSourceA = bg.querySelector('.scroll-bg__glow--a');
+    var glowSourceB = bg.querySelector('.scroll-bg__glow--b');
+    var glowA = [];
+    var glowB = [];
+    var glowBands = [];
+    var sceneBands = [];
+    var sourceDefs = null;
+    var partsByLayer = { far: [], mid: [], near: [], fore: [] };
+    var extrasByLayer = { far: [], mid: [], near: [], fore: [] };
+    var partSeq = 0;
 
     function mountLayer(host, name) {
         var el = document.getElementById('machine-' + name);
@@ -43,11 +59,6 @@
             el.className = 'machine-layer machine-layer--' + name;
             el.dataset.parallax = name;
             host.appendChild(el);
-        }
-        if (name === 'far' && !el.querySelector('.machine-grid')) {
-            var grid = document.createElement('div');
-            grid.className = 'machine-grid';
-            el.appendChild(grid);
         }
         return el;
     }
@@ -98,27 +109,28 @@
 
     function addPart(layer, cfg) {
         if (!layer) return null;
-        var part = document.createElement('div');
-        part.className = 'machine-part machine-part--' + cfg.name + (cfg.cls ? ' ' + cfg.cls : '');
-        part.dataset.mechanism = cfg.mechanism;
-        part.dataset.running = cfg.running ? 'true' : 'false';
-        part.dataset.layer = layer.dataset.parallax || '';
-        var style = part.style;
-        style.top = cfg.top;
-        if (cfg.left != null) style.left = cfg.left;
-        if (cfg.right != null) style.right = cfg.right;
-        style.width = cfg.width;
-        var svg = svgNode('svg', {
+        var layerName = layer.dataset.parallax || '';
+        var srcId = 'machine-src-' + (++partSeq);
+        var src = svgNode('g', { id: srcId });
+        if (sourceDefs) sourceDefs.appendChild(src);
+        var part = {
+            layerName: layerName,
+            srcId: srcId,
+            src: src,
+            className: 'machine-part machine-part--' + cfg.name + (cfg.cls ? ' ' + cfg.cls : ''),
+            mechanism: cfg.mechanism || '',
+            running: cfg.running ? 'true' : 'false',
             viewBox: cfg.viewBox,
-            'aria-hidden': 'true',
-            focusable: 'false',
-            class: 'machine-svg'
-        });
-        part.appendChild(svg);
-        layer.appendChild(part);
+            style: { top: cfg.top, left: cfg.left, right: cfg.right, width: cfg.width },
+            _top: 0,
+            _height: 0,
+            _measured: false,
+            _measureEl: null
+        };
         parts.push(part);
+        if (partsByLayer[layerName]) partsByLayer[layerName].push(part);
         currentPart = part;
-        return svg;
+        return src;
     }
 
     function gearPath(teeth, pitchRadius, toothDepth) {
@@ -628,12 +640,14 @@
 
     function buildRuler(layer, side) {
         if (!layer) return;
-        var ruler = document.createElement('div');
-        ruler.className = 'fore-ruler fore-ruler--' + side;
-        ruler.dataset.mechanism = 'drafting-ruler';
-        ruler.dataset.running = 'false';
-        ruler.dataset.layer = layer.dataset.parallax || '';
-        layer.appendChild(ruler);
+        var layerName = layer.dataset.parallax || '';
+        var extra = {
+            kind: 'ruler',
+            layerName: layerName,
+            className: 'fore-ruler fore-ruler--' + side,
+            mechanism: 'drafting-ruler'
+        };
+        extrasByLayer[layerName].push(extra);
     }
 
     /* ---------------------------------------------------------------------
@@ -1000,16 +1014,112 @@
         if (el.dataset[key] !== value) el.dataset[key] = value;
     }
 
+    function createUseCopy(part) {
+        var el = document.createElement('div');
+        el.className = part.className;
+        el.dataset.mechanism = part.mechanism;
+        el.dataset.running = part.running;
+        el.dataset.layer = part.layerName;
+        var style = el.style;
+        if (part.style.top != null) style.top = part.style.top;
+        if (part.style.left != null) style.left = part.style.left;
+        if (part.style.right != null) style.right = part.style.right;
+        if (part.style.width != null) style.width = part.style.width;
+        var svg = svgNode('svg', {
+            viewBox: part.viewBox,
+            'aria-hidden': 'true',
+            focusable: 'false',
+            class: 'machine-svg'
+        });
+        var rotors = part.src.getAttribute('data-rotors');
+        if (rotors != null) svg.setAttribute('data-rotors', rotors);
+        svg.appendChild(svgNode('use', { href: '#' + part.srcId }));
+        el.appendChild(svg);
+        return el;
+    }
+
+    function createExtraCopy(extra) {
+        if (!extra || extra.kind !== 'ruler') return null;
+        var ruler = document.createElement('div');
+        ruler.className = extra.className;
+        ruler.dataset.mechanism = extra.mechanism;
+        ruler.dataset.running = 'false';
+        ruler.dataset.layer = extra.layerName;
+        return ruler;
+    }
+
+    function buildBands() {
+        var isDefault = !sections.length;
+        var sceneIds = isDefault ? ['default'] : sections.map(function (section) { return section._sceneId; });
+
+        sceneIds.forEach(function (sceneId, idx) {
+            var band = document.createElement('div');
+            band.className = 'scroll-glow-band' + (isDefault ? ' scroll-glow-band--full' : '');
+            band.dataset.scene = sceneId;
+            band.dataset.bandIndex = String(idx);
+            var a = idx === 0 && glowSourceA ? glowSourceA : (glowSourceA ? glowSourceA.cloneNode(false) : document.createElement('span'));
+            var b = idx === 0 && glowSourceB ? glowSourceB : (glowSourceB ? glowSourceB.cloneNode(false) : document.createElement('span'));
+            if (!a.className) a.className = 'scroll-bg__glow scroll-bg__glow--a';
+            if (!b.className) b.className = 'scroll-bg__glow scroll-bg__glow--b';
+            band.appendChild(a);
+            band.appendChild(b);
+            bg.insertBefore(band, LAYERS[0].el || bg.firstChild);
+            glowBands.push({ el: band, a: a, b: b });
+            glowA.push(a);
+            glowB.push(b);
+            sceneBands.push({ index: idx, sceneId: sceneId, glowEl: band });
+        });
+
+        LAYERS.forEach(function (layer) {
+            if (!layer.el) { layer.bands = []; return; }
+            layer.bands = [];
+            sceneIds.forEach(function (sceneId, idx) {
+                var band = document.createElement('div');
+                band.className = 'machine-band' + (isDefault ? ' machine-band--full' : '');
+                band.dataset.scene = sceneId;
+                band.dataset.bandIndex = String(idx);
+                if (layer.name === 'far') {
+                    var grid = document.createElement('div');
+                    grid.className = 'machine-grid';
+                    band.appendChild(grid);
+                }
+                (extrasByLayer[layer.name] || []).forEach(function (extra) {
+                    var extraEl = createExtraCopy(extra);
+                    if (extraEl) band.appendChild(extraEl);
+                });
+                (partsByLayer[layer.name] || []).forEach(function (part) {
+                    var copy = createUseCopy(part);
+                    if (idx === 0 && !part._measureEl) part._measureEl = copy;
+                    band.appendChild(copy);
+                });
+                band._clip = '';
+                layer.el.appendChild(band);
+                layer.bands.push(band);
+            });
+        });
+    }
+
     function buildMachine() {
         LAYERS.forEach(function (layer) {
             if (!layer.el) return;
             layer.el.dataset.parallax = layer.name;
             layer.el.dataset.rate = String(layer.travel);
         });
+        sourceSvg = svgNode('svg', {
+            class: 'machine-source',
+            'aria-hidden': 'true',
+            focusable: 'false',
+            width: '0',
+            height: '0'
+        });
+        sourceDefs = svgNode('defs');
+        sourceSvg.appendChild(sourceDefs);
+        bg.appendChild(sourceSvg);
         buildFar();
         buildMid();
         buildNear();
         buildFore();
+        buildBands();
         bg.dataset.machine = 'ready';
     }
 
@@ -1019,19 +1129,21 @@
         viewportHeight = window.innerHeight || 1;
         docHeight = document.documentElement.scrollHeight;
         maxScroll = Math.max(0, docHeight - viewportHeight);
-        sections.forEach(function (section, idx) {
+        layerHeight = 0;
+        if (LAYERS[0].el) {
+            layerHeight = LAYERS[0].el.getBoundingClientRect().height || viewportHeight * 2.4;
+        }
+        sections.forEach(function (section) {
             var rect = section.getBoundingClientRect();
             section._top = rect.top + y;
             section._height = rect.height;
             section._bottom = section._top + rect.height;
-            section._sceneId = section.dataset.scene || section.id || ('section-' + (idx + 1));
-            section._sceneIndex = section.dataset.sceneIndex || String(idx + 1).padStart(2, '0');
-            section._sceneLabel = section.dataset.sceneLabel || section._sceneId;
         });
         for (var i = 0; i < parts.length; i++) {
             var part = parts[i];
-            part._top = part.offsetTop;
-            part._height = part.offsetHeight;
+            var measureEl = part._measureEl;
+            part._top = measureEl ? measureEl.offsetTop : 0;
+            part._height = measureEl ? measureEl.offsetHeight : 0;
             part._measured = true;
         }
     }
@@ -1066,8 +1178,58 @@
     }
 
     function updateGlows(progress) {
-        setGlow(glowA, -0.10 * viewportWidth * progress, 0.18 * viewportHeight * progress);
-        setGlow(glowB, 0.12 * viewportWidth * progress, -0.16 * viewportHeight * progress);
+        var ax = -0.10 * viewportWidth * progress;
+        var ay = 0.18 * viewportHeight * progress;
+        var bx = 0.12 * viewportWidth * progress;
+        var by = -0.16 * viewportHeight * progress;
+        for (var i = 0; i < glowA.length; i++) setGlow(glowA[i], ax, ay);
+        for (var j = 0; j < glowB.length; j++) setGlow(glowB[j], bx, by);
+    }
+
+    function setClip(el, value, key) {
+        if (!el) return;
+        if (el[key] === value) return;
+        el[key] = value;
+        el.style.clipPath = value;
+    }
+
+    function updateBands(y) {
+        if (!sections.length || !sceneBands.length) return;
+        var vh = viewportHeight;
+        var lh = layerHeight;
+        var collapsed = 'inset(0 0 100% 0)';
+        for (var i = 0; i < sections.length; i++) {
+            var section = sections[i];
+            var top = section._top - y;
+            var bottom = section._bottom - y;
+            var visible = bottom > 0 && top < vh;
+            var sceneBand = sceneBands[i];
+            if (!sceneBand) continue;
+            if (!visible) {
+                setClip(sceneBand.glowEl, collapsed, '_clip');
+                for (var l = 0; l < LAYERS.length; l++) {
+                    var layer = LAYERS[l];
+                    var hiddenBand = layer.bands && layer.bands[i];
+                    if (hiddenBand) setClip(hiddenBand, collapsed, '_clip');
+                }
+                continue;
+            }
+            var gTop = Math.max(0, top);
+            var gBottom = Math.max(0, vh - bottom);
+            setClip(sceneBand.glowEl, 'inset(' + gTop.toFixed(2) + 'px 0 ' + gBottom.toFixed(2) + 'px 0)', '_clip');
+            for (var j = 0; j < LAYERS.length; j++) {
+                var lay = LAYERS[j];
+                var band = lay.bands && lay.bands[i];
+                if (!band) continue;
+                var ty = layerTranslate[lay.name] || 0;
+                var localTop = Math.max(0, Math.min(lh, top - ty));
+                var localBottom = Math.max(0, Math.min(lh, bottom - ty));
+                var value;
+                if (lh <= 0 || localBottom <= localTop) value = collapsed;
+                else value = 'inset(' + localTop.toFixed(2) + 'px 0 ' + (lh - localBottom).toFixed(2) + 'px 0)';
+                setClip(band, value, '_clip');
+            }
+        }
     }
 
     function updateForeground(progress) {
@@ -1119,7 +1281,7 @@
     function partVisible(part) {
         if (!part || !part._measured) return true;
         if (!(part._height > 0)) return false;
-        var ly = layerTranslate[part.dataset.layer] || 0;
+        var ly = layerTranslate[part.layerName] || 0;
         var top = part._top + ly;
         return top + part._height > 0 && top < viewportHeight;
     }
@@ -1138,6 +1300,7 @@
         var staticP = 0.30;
         applyParallax(staticP);
         updateGlows(staticP);
+        updateBands(y);
         updateMachine(staticP);
         updateForeground(progress);
         updateActive(y);
@@ -1155,6 +1318,7 @@
         updateActive(y);
         root.dataset.scrollProgress = progress.toFixed(4);
         if (reduced) {
+            updateBands(y);
             bg.dataset.bgP = '0.300';
             bg.dataset.scrollProgress = '0.300';
             bg.dataset.bgState = 'static';
@@ -1162,6 +1326,7 @@
         }
         applyParallax(progress);
         updateGlows(progress);
+        updateBands(y);
         updateMachine(progress);
         bg.dataset.bgP = progress.toFixed(3);
         bg.dataset.scrollProgress = progress.toFixed(3);

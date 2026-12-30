@@ -2,22 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Registered colour tokens let the single backdrop cross-fade its accent when
-   the active section changes at a separator boundary. */
-@property --scene-accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #64ffda;
-}
-@property --scene-accent-2 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #38bdf8;
-}
-.scroll-bg,
-.scroll-fore {
-  transition: --scene-accent 420ms ease, --scene-accent-2 420ms ease;
-}
+/* Section accents are applied per band inside the shared backdrop layers, so
+   each section slice paints its own accent without a global cross-fade. */
 
 /* Native scrollbars follow the active theme so dark panels never show a light
    track. Chrome/Safari get the thin rounded WebKit scrollbar; Firefox gets the
@@ -95,6 +81,13 @@ main,
   overflow: hidden;
   pointer-events: none;
 }
+.scroll-glow-band {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+.scroll-glow-band--full { clip-path: none; }
 .scroll-bg__glow {
   position: absolute;
   border-radius: 50%;
@@ -118,51 +111,68 @@ main,
   background: radial-gradient(circle, var(--scene-accent-2, var(--ui-info)) 0%, transparent 62%);
 }
 /* Section accents stay inside the theme tokens: each home section mixes
-   primary, info, success, warning and error so its separator block and the
-   active backdrop accent use matching colours without hard-coded values. */
+   primary, info, success, warning and error so its separator block, its
+   viewport band and the fallback backdrop use matching colours without
+   hard-coded values. */
 .scroll-section[data-scene="hero"],
+.scroll-glow-band[data-scene="hero"],
+.machine-band[data-scene="hero"],
 .scroll-bg[data-scene="hero"],
 .scroll-fore[data-scene="hero"] {
   --scene-accent: var(--ui-primary);
   --scene-accent-2: var(--ui-info);
 }
 .scroll-section[data-scene="about"],
+.scroll-glow-band[data-scene="about"],
+.machine-band[data-scene="about"],
 .scroll-bg[data-scene="about"],
 .scroll-fore[data-scene="about"] {
   --scene-accent: var(--ui-info);
   --scene-accent-2: var(--ui-primary);
 }
 .scroll-section[data-scene="skills"],
+.scroll-glow-band[data-scene="skills"],
+.machine-band[data-scene="skills"],
 .scroll-bg[data-scene="skills"],
 .scroll-fore[data-scene="skills"] {
   --scene-accent: var(--ui-warning);
   --scene-accent-2: var(--ui-primary);
 }
 .scroll-section[data-scene="education"],
+.scroll-glow-band[data-scene="education"],
+.machine-band[data-scene="education"],
 .scroll-bg[data-scene="education"],
 .scroll-fore[data-scene="education"] {
   --scene-accent: color-mix(in srgb, var(--ui-info) 55%, var(--ui-error));
   --scene-accent-2: var(--ui-primary);
 }
 .scroll-section[data-scene="experience"],
+.scroll-glow-band[data-scene="experience"],
+.machine-band[data-scene="experience"],
 .scroll-bg[data-scene="experience"],
 .scroll-fore[data-scene="experience"] {
   --scene-accent: var(--ui-success);
   --scene-accent-2: var(--ui-info);
 }
 .scroll-section[data-scene="awards"],
+.scroll-glow-band[data-scene="awards"],
+.machine-band[data-scene="awards"],
 .scroll-bg[data-scene="awards"],
 .scroll-fore[data-scene="awards"] {
   --scene-accent: color-mix(in srgb, var(--ui-warning) 55%, var(--ui-error));
   --scene-accent-2: var(--ui-info);
 }
 .scroll-section[data-scene="contact"],
+.scroll-glow-band[data-scene="contact"],
+.machine-band[data-scene="contact"],
 .scroll-bg[data-scene="contact"],
 .scroll-fore[data-scene="contact"] {
   --scene-accent: color-mix(in srgb, var(--ui-primary) 55%, var(--ui-info));
   --scene-accent-2: var(--ui-primary);
 }
 .scroll-section[data-scene="default"],
+.scroll-glow-band[data-scene="default"],
+.machine-band[data-scene="default"],
 .scroll-bg[data-scene="default"],
 .scroll-fore[data-scene="default"] {
   --scene-accent: var(--ui-primary);
@@ -185,9 +195,15 @@ main,
     color-mix(in srgb, var(--ui-surface) 42%, transparent) 97.5%,
     transparent 100%);
 }
-/* Four parallax layers of mechanical line art. Each layer is taller than the
-   viewport and translates at its own rate, so layers slide relative to each
-   other across the full page scroll. */
+/* Four parallax layers of mechanical line art. Each layer holds one clipped
+   band per section so the same continuous motion paints each section accent. */
+.machine-source {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .machine-layer {
   position: absolute;
   top: 0;
@@ -195,37 +211,55 @@ main,
   width: 100%;
   height: 240vh;
   pointer-events: none;
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 34%, transparent);
-  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 88%, var(--scene-accent, var(--ui-primary)));
+  --ink-pct: 34%;
+  --body-pct: 88%;
+  --machine-stroke: 1.1;
+  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) var(--ink-pct), transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) var(--body-pct), var(--scene-accent, var(--ui-primary)));
   color: var(--machine-ink);
   will-change: transform;
 }
+.machine-band {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+  --band-accent: var(--scene-accent, var(--ui-primary));
+  --band-body: var(--scene-accent, var(--ui-primary));
+  --machine-ink: color-mix(in srgb, var(--band-accent) var(--ink-pct, 34%), transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) var(--body-pct, 88%), var(--band-body));
+  color: var(--machine-ink);
+}
+.machine-band--full { clip-path: none; }
 /* Depth comes from ink alpha and body tint per layer. Body fills stay opaque so
    nearer parts occlude farther ones instead of stacking ghost linework. */
 .machine-layer--far {
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 30%, transparent);
-  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 92%, var(--scene-accent, var(--ui-primary)));
+  --ink-pct: 30%;
+  --body-pct: 92%;
+  --machine-stroke: 1;
   transform: translate3d(0, 0, 0);
 }
 .machine-layer--mid {
-  --machine-ink: color-mix(in srgb, var(--scene-accent-2, var(--ui-info)) 34%, transparent);
-  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 92%, var(--scene-accent-2, var(--ui-info)));
+  --ink-pct: 34%;
+  --body-pct: 92%;
+  --machine-stroke: 1.15;
+  --machine-ink: color-mix(in srgb, var(--scene-accent-2, var(--ui-info)) var(--ink-pct), transparent);
+  --machine-body: color-mix(in srgb, var(--ui-surface-variant) var(--body-pct), var(--scene-accent-2, var(--ui-info)));
   transform: translate3d(0, 0, 0);
+}
+.machine-layer--mid .machine-band {
+  --band-accent: var(--scene-accent-2, var(--ui-info));
+  --band-body: var(--scene-accent-2, var(--ui-info));
 }
 .machine-layer--near {
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 42%, transparent);
-  --machine-body: color-mix(in srgb, var(--ui-surface-variant) 84%, var(--scene-accent, var(--ui-primary)));
+  --ink-pct: 42%;
+  --body-pct: 84%;
+  --machine-stroke: 1.35;
   transform: translate3d(0, 0, 0);
 }
-[data-theme="light"] .machine-layer--far {
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 36%, transparent);
-}
-[data-theme="light"] .machine-layer--mid {
-  --machine-ink: color-mix(in srgb, var(--scene-accent-2, var(--ui-info)) 40%, transparent);
-}
-[data-theme="light"] .machine-layer--near {
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 48%, transparent);
-}
+[data-theme="light"] .machine-layer--far { --ink-pct: 36%; }
+[data-theme="light"] .machine-layer--mid { --ink-pct: 40%; }
+[data-theme="light"] .machine-layer--near { --ink-pct: 48%; }
 
 .machine-grid {
   position: absolute;
@@ -248,14 +282,14 @@ main,
   pointer-events: none;
 }
 .machine-layer--fore {
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 12%, transparent);
+  --ink-pct: 12%;
+  --machine-stroke: 1.7;
+  --fore-body-fill: none;
   transform: translate3d(0, 0, 0);
   -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.85) 1.5%, transparent 4.5%, transparent 95.5%, rgba(0, 0, 0, 0.85) 98.5%, #000 100%);
   mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.85) 1.5%, transparent 4.5%, transparent 95.5%, rgba(0, 0, 0, 0.85) 98.5%, #000 100%);
 }
-[data-theme="light"] .machine-layer--fore {
-  --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 16%, transparent);
-}
+[data-theme="light"] .machine-layer--fore { --ink-pct: 16%; }
 .fore-ruler {
   position: absolute;
   top: 0;
@@ -272,25 +306,22 @@ main,
 
 .machine-part { position: absolute; pointer-events: none; }
 .machine-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.machine-svg * {
-  vector-effect: non-scaling-stroke;
+.m-line,
+.m-body,
+.m-fill { vector-effect: non-scaling-stroke; }
+.m-line,
+.m-body {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.1;
+  stroke-width: var(--machine-stroke, 1.1);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.machine-layer--far .machine-svg * { stroke-width: 1; }
-.machine-layer--mid .machine-svg * { stroke-width: 1.15; }
-.machine-layer--near .machine-svg * { stroke-width: 1.35; }
-.machine-layer--fore .machine-svg * { stroke-width: 1.7; }
-.machine-svg .m-body { fill: var(--machine-body); }
-/* The foreground overlay sits above content, so its silhouettes stay unfilled. */
-.machine-layer--fore .machine-svg .m-body { fill: none; }
-.machine-svg .m-fill { fill: currentColor; stroke: none; }
-.machine-svg .m-dash { stroke-dasharray: 5 5; }
-.machine-svg .m-fine { stroke-width: 0.85; }
-.machine-svg .machine-pawl { stroke: currentColor; }
+.m-body { fill: var(--fore-body-fill, var(--machine-body)); }
+.m-fill { fill: currentColor; stroke: none; }
+.m-dash { stroke-dasharray: 5 5; }
+.m-fine { stroke-width: 0.85; }
+.machine-pawl { stroke: currentColor; }
 
 /* ---------------------------------------------------------------------------
    Foreground scroll feedback: a hairline progress bar, a minimal desktop rail
@@ -411,8 +442,6 @@ html[data-theme="light"] .section-separator {
 .skip-link:focus { top: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-bg,
-  .scroll-fore { transition: none; }
   .skip-link { transition: none; }
   .scroll-bg__glow,
   .machine-layer,
@@ -430,14 +459,14 @@ html[data-theme="light"] .section-separator {
       color-mix(in srgb, var(--ui-surface) 62%, transparent) 98%,
       transparent 100%);
   }
-  .machine-layer--far { --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 22%, transparent); }
-  .machine-layer--mid { --machine-ink: color-mix(in srgb, var(--scene-accent-2, var(--ui-info)) 26%, transparent); }
-  .machine-layer--near { --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 32%, transparent); }
-  .machine-layer--fore { --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 10%, transparent); }
-  [data-theme="light"] .machine-layer--far { --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 28%, transparent); }
-  [data-theme="light"] .machine-layer--mid { --machine-ink: color-mix(in srgb, var(--scene-accent-2, var(--ui-info)) 32%, transparent); }
-  [data-theme="light"] .machine-layer--near { --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 38%, transparent); }
-  [data-theme="light"] .machine-layer--fore { --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 12%, transparent); }
+  .machine-layer--far { --ink-pct: 22%; }
+  .machine-layer--mid { --ink-pct: 26%; }
+  .machine-layer--near { --ink-pct: 32%; }
+  .machine-layer--fore { --ink-pct: 10%; }
+  [data-theme="light"] .machine-layer--far { --ink-pct: 28%; }
+  [data-theme="light"] .machine-layer--mid { --ink-pct: 32%; }
+  [data-theme="light"] .machine-layer--near { --ink-pct: 38%; }
+  [data-theme="light"] .machine-layer--fore { --ink-pct: 12%; }
   .machine-part--hide-mobile,
   .fore-ruler { display: none; }
   .machine-grid {

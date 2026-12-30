@@ -6,7 +6,7 @@
    detail row uses did not exist and the row silently stayed one column. The
    build is refreshed and the link versioned here so browsers drop the day-old
    cached copy. #}
-{% block tailwind %}<link rel="stylesheet" href="/static/css/tailwind.css?v=16">{% endblock %}
+{% block tailwind %}<link rel="stylesheet" href="/static/css/tailwind.css?v=17">{% endblock %}
 
 {% block head_assets %}
 <link rel="stylesheet" href="/static/vendor/font-awesome/6.7.2/css/all.min.css">
@@ -86,6 +86,6 @@
 
 {% block scripts_pre %}
 <script src="{{ url_for('static', filename='vendor/animejs/5.1.0/anime.umd.min.js') }}?v=1"></script>
-<script src="{{ url_for('static', filename='js/scroll-background.js') }}?v=10"></script>
+<script src="{{ url_for('static', filename='js/scroll-background.js') }}?v=11"></script>
 {% endblock %}
 {% block scripts %}<script src="/static/js/error.js"></script><script src="/static/js/contact.js?v=1"></script>{% endblock %}

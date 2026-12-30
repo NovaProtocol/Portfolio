@@ -114,56 +114,62 @@ Motion is limited to a low-contrast scroll-linked mechanical backdrop and
 foreground scroll feedback:
 
 - `static/js/scroll-background.js` handles passive scroll events directly and
-  caches section geometry and part bounds on load, resize, font load and
-  ResizeObserver. It writes transforms directly to the two `.scroll-bg` glows,
-  the four `.machine-layer` elements and the foreground progress marks, with no
-  root custom property writes or per-frame layout reads. `_shell/base.html`
-  provides one continuous backdrop and foreground host: `#scroll-bg` holds the
-  two soft radial glows, and `#scroll-fore` is the foreground host. On load the
-  script mounts the fixed far, mid and near `.machine-layer` elements inside
-  `#scroll-bg` and the fixed foreground `.machine-layer` inside `#scroll-fore`,
-  with a `.machine-grid` in the far layer. The same layer elements stay in
-  place across every section and page; sections do not mount or clip their own
-  scenes. Closed parts (gears, cams, pulleys,
-  wheels, pistons, pivot blocks and plates) carry an opaque theme-matched
-  `.m-body` fill behind their strokes, so nearer parts occlude farther ones. A
-  theme-surface scrim covers the content column between 5% and 95% of the
-  viewport width while leaving the outer edges transparent, so gears stay vivid
-  near the edges and fade behind text; it is drawn by `.scroll-bg::after`. The
-  foreground layer keeps its mask clear from 4.5% to 95.5%, stays
-  `pointer-events: none` and uses unfilled silhouettes.
-- The single backdrop carries mechanical art spread across the full
-  page height: gears, cams, pistons, belts, pulleys, springs, linkage arms,
-  drafting marks and schematics, with a faint blueprint grid in the far layer
-  and edge gear arcs plus ruler ticks in the foreground overlay. Accent colour
-  comes from the active home section rather than a separate scene: hero uses
-  primary mint, about info blue, skills warning amber, education an info/error
-  violet, experience success green, awards a warning/error orange and contact a
+  caches section geometry, layer height and part bounds on load, resize, font
+  load and ResizeObserver. It writes transforms directly to the four
+  `.machine-layer` elements, the per-section glow copies and the foreground
+  progress marks, with no root custom property writes or per-frame layout
+  reads. `_shell/base.html` provides one continuous backdrop and foreground
+  host: `#scroll-bg` holds the soft radial glows and the far, mid and near
+  `.machine-layer` elements, while `#scroll-fore` holds the foreground
+  `.machine-layer`. The same layer elements stay in place across every section
+  and page; sections do not mount or clip their own scenes. Closed parts
+  (gears, cams, pulleys, wheels, pistons, pivot blocks and plates) carry an
+  opaque theme-matched `.m-body` fill behind their strokes, so nearer parts
+  occlude farther ones. A theme-surface scrim covers the content column between
+  5% and 95% of the viewport width while leaving the outer edges transparent,
+  so gears stay vivid near the edges and fade behind text; it is drawn by
+  `.scroll-bg::after`. The foreground layer keeps its mask clear from 4.5% to
+  95.5%, stays `pointer-events: none` and uses unfilled silhouettes.
+- The single backdrop carries mechanical art spread across the full page
+  height: gears, cams, pistons, belts, pulleys, springs, linkage arms, drafting
+  marks and schematics, with a faint blueprint grid in the far layer and edge
+  gear arcs plus ruler ticks in the foreground overlay. Each part is built once
+  into a hidden `svg.machine-source` `<defs>` group. Every `.machine-layer`
+  contains one clipped `.machine-band` per home section, and each band mounts
+  a `<use>` copy of that layer's parts, so all bands share the same continuous
+  geometry while carrying their own section accent. Running mechanism updates
+  mutate the shared source group and every band copy follows. Accent colour
+  comes from each home section rather than a separate scene: hero uses primary
+  mint, about info blue, skills warning amber, education an info/error violet,
+  experience success green, awards a warning/error orange and contact a
   primary/info cyan. Scoped `[data-scene]` token rules in `static/src/input.css`
   define `--scene-accent` and `--scene-accent-2` from the `--ui-*` theme tokens
-  on each section and on the `#scroll-bg` and `#scroll-fore` hosts; the script
-  sets `data-scene` on those hosts and on the root from the active section.
+  on each section, each `.machine-band`, each `.scroll-glow-band` and the
+  `#scroll-bg` / `#scroll-fore` hosts.
 - Each layer travels a different distance over a full scroll: far 14vh, mid
   34vh, near 62vh, foreground 100vh. Farther layers use smaller, fainter, slower
   parts; nearer layers use larger, stronger, faster parts. Parts sit from just
   above the viewport to roughly 190vh so every layer stays populated across the
   full page scroll.
-- The active section is chosen from cached section and separator tops against a
-  viewport probe at 55% height, with the last section forced active at the page
-  end. On a boundary `data-scene` changes on the fixed hosts, so the same
-  backdrop ink, body fills and glows recolor from the next map.
-  `@property --scene-accent` and `--scene-accent-2` register both tokens as
-  colours and a `.scroll-bg` / `.scroll-fore` transition cross-fades them over
-  420ms, so the boundary is a smooth colour change rather than a hard flash.
-  `#scroll-bg[data-scene]`, `data-scene-index` and `data-scene-label` name the
-  active section.
+- Section accents are spatially banded, not cross-faded. Each `.machine-band`
+  is clipped in layer-local coordinates from the cached section top and bottom
+  adjusted by the layer's current translate, while the viewport-fixed
+  `.scroll-glow-band` wrappers clip with the cached section rect directly. The
+  clip edges stay exactly on the separator top edge as the page scrolls, so a
+  separator in the viewport shows the previous section accent above it and the
+  next section accent below it, and multiple visible boundaries produce
+  multiple accent bands. The scroll listener updates those clips synchronously
+  with no requestAnimationFrame delay. The active section is still chosen from
+  cached section and separator tops against a 55% viewport probe, with the last
+  section forced active at the page end, and `data-scene`,
+  `data-scene-index` and `data-scene-label` are written on the root,
+  `#scroll-bg` and `#scroll-fore` as scroll metadata.
 - Each part carries `data-mechanism` and `data-running`; rotor groups carry
   `data-spin`. Running mechanisms turn with scroll progress and reverse when
   scrolling up. Idle gears, drafting marks and static schematics never change
-  transform. The scroll listener updates synchronously with no
-  requestAnimationFrame delay, layout read or work while idle; machine updates
-  run only for parts whose cached bounds intersect the viewport, and offscreen
-  parts catch up when they enter view.
+  transform. Machine updates run only for shared source parts whose cached
+  bounds intersect the viewport, and offscreen parts catch up when they enter
+  view.
 - Foreground feedback is plain DOM: the top hairline `.scroll-progress` bar, the
   desktop `.scroll-rail` dot, and the `.section-separator` block at each
   bordered home section top. The separator is a full-width solid filled band
@@ -174,11 +180,11 @@ foreground scroll feedback:
   container gutters. The block stays static under reduced motion.
 - `prefers-reduced-motion: reduce` renders the single backdrop as a static frame
   at progress 0.30 with direct layer transforms and no scroll-driven rotation or
-  glow movement; the accent still switches at separator boundaries with the
-  CSS transition disabled. Scrolling only updates active section metadata and
-  the foreground progress marks. Live media-query changes switch between static
-  and animated states. Scroll updates stop while the tab is hidden
-  (`data-bg-state="hidden"`).
+  glow movement; the per-section accent bands still clip at their section
+  boundaries as the page scrolls, with no transition. Scrolling only updates
+  those clips, active section metadata and the foreground progress marks. Live
+  media-query changes switch between static and animated states. Scroll updates
+  stop while the tab is hidden (`data-bg-state="hidden"`).
 - On screens under 768px the heavy parts and foreground rulers are hidden and
   layer ink alpha drops, leaving small edge peeks and the blueprint grid visible
   without horizontal overflow.
