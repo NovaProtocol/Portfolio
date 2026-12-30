@@ -15,6 +15,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _TEMPLATES_DIRS = [
     str(_PROJECT_ROOT / "apps" / "templates"),
     str(_PROJECT_ROOT / "apps" / "home" / "templates"),
+    str(_PROJECT_ROOT / "apps" / "about" / "templates"),
     str(_PROJECT_ROOT / "apps" / "projects" / "templates"),
     str(_PROJECT_ROOT / "apps" / "resume" / "templates"),
 ]
@@ -24,6 +25,7 @@ def _url_for(name: str, **params) -> str:
     mapping = {
         "home_blueprint.index": "/",
         "home_blueprint.health": "/health",
+        "about_blueprint.index": "/about/",
         "projects_blueprint.index": "/projects/",
         "projects_blueprint.detail": f"/projects/info/{params.get('slug', '')}/",
         "resume_blueprint.index": "/resume/",

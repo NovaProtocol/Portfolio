@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}About Me | Nova{% endblock %}
+
+{% block content %}
+<section id="about" class="scroll-section" data-scene="about" data-scene-index="01" data-scene-label="About">
+    <div class="container mx-auto px-4">
+        <div class="flex justify-center">
+            <div class="w-full max-w-3xl">
+                <p style="color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; margin-bottom: 0.75rem; text-align: center;">
+                    <i class="fas fa-user mr-2"></i>About
+                </p>
+                <h1 class="section-title" style="text-align: center;">About Me</h1>
+                <p class="section-subtitle" style="text-align: center;">A bit about who I am</p>
+                <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; text-align: center;">
+                    DOST Scholar with a foundation in software programming, system automation, and
+                    network configuration. I build across the stack, from FastAPI backends and
+                    React Native mobile apps to Docker networking and Cloudflare Tunnel. I enjoy
+                    working on web infrastructure, hardware integration, and practical tools that
+                    solve real problems.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="skills" class="scroll-section" data-scene="skills" data-scene-index="02" data-scene-label="Skills">
+    <div class="section-separator" data-separator="skills" data-separator-index="02" data-separator-label="Skills" aria-hidden="true">
+        <span class="section-separator__index">02</span>
+        <span class="section-separator__label">Skills</span>
+    </div>
+    <div class="container mx-auto px-4">
+        <h2 class="section-title" style="text-align: center;">Skills</h2>
+        <p class="section-subtitle" style="text-align: center;">Technologies I work with</p>
+        <div style="max-width: 700px; margin: 0 auto;">
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-cog mr-1"></i> Mechanical Design
+                </h6>
+                <div>
+                    {{ tech_tag('AutoCAD') }}
+                    {{ tech_tag('Fusion 360') }}
+                    {{ tech_tag('OnShape') }}
+                    {{ tech_tag('UltiMaker Cura') }}
+                </div>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-code mr-1"></i> Programming Languages
+                </h6>
+                <div>
+                    {{ tech_tag('Python') }}
+                    {{ tech_tag('C++') }}
+                    {{ tech_tag('JavaScript') }}
+                    {{ tech_tag('TypeScript') }}
+                    {{ tech_tag('SQL') }}
+                </div>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-layer-group mr-1"></i> Backend Development
+                </h6>
+                <div>
+                    {{ tech_tag('FastAPI') }}
+                    {{ tech_tag('Flask') }}
+                    {{ tech_tag('SQLAlchemy') }}
+                    {{ tech_tag('MySQL') }}
+                    {{ tech_tag('SQLite') }}
+                </div>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-brain mr-1"></i> Machine Learning
+                </h6>
+                <div>
+                    {{ tech_tag('PyTorch') }}
+                    {{ tech_tag('ONNX Runtime') }}
+                    {{ tech_tag('jax-js') }}
+                    {{ tech_tag('ResNet-18') }}
+                    {{ tech_tag('Triplet Loss') }}
+                    {{ tech_tag('Reinforcement Learning') }}
+                </div>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-server mr-1"></i> Deployment &amp; Infrastructure
+                </h6>
+                <div>
+                    {{ tech_tag('Docker') }}
+                    {{ tech_tag('Caddy') }}
+                    {{ tech_tag('Cloudflare Tunnel') }}
+                    {{ tech_tag('Gunicorn') }}
+                </div>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-microchip mr-1"></i> Electronics &amp; Hardware
+                </h6>
+                <div>
+                    {{ tech_tag('Arduino') }}
+                    {{ tech_tag('ESP32') }}
+                    {{ tech_tag('Raspberry Pi') }}
+                    {{ tech_tag('NFC (NTAG215)') }}
+                </div>
+            </div>
+            <div style="margin-bottom: 2rem;">
+                <h6 style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                    <i class="fas fa-mobile-alt mr-1"></i> Mobile
+                </h6>
+                <div>
+                    {{ tech_tag('React Native') }}
+                    {{ tech_tag('Expo') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="education" class="scroll-section" data-scene="education" data-scene-index="03" data-scene-label="Education">
+    <div class="section-separator" data-separator="education" data-separator-index="03" data-separator-label="Education" aria-hidden="true">
+        <span class="section-separator__index">03</span>
+        <span class="section-separator__label">Education</span>
+    </div>
+    <div class="container mx-auto px-4">
+        <h2 class="section-title" style="text-align: center;">Education</h2>
+        <p class="section-subtitle" style="text-align: center;">My academic background</p>
+
+        <div style="max-width: 600px; margin: 0 auto;">
+            <div style="position: relative; padding-left: 2rem; border-left: 2px solid var(--accent);">
+                <div style="position: relative; padding-bottom: 2rem;">
+                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
+                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">2021 - 2026</p>
+                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">BS Mechanical Engineering</h5>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">Southern Luzon State University</p>
+                </div>
+                <div style="position: relative; padding-bottom: 2rem;">
+                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
+                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">2019 - 2021</p>
+                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">STEM Strand</h5>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0;">Sacred Heart College Lucena</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="experience" class="scroll-section" data-scene="experience" data-scene-index="04" data-scene-label="Experience">
+    <div class="section-separator" data-separator="experience" data-separator-index="04" data-separator-label="Experience" aria-hidden="true">
+        <span class="section-separator__index">04</span>
+        <span class="section-separator__label">Experience</span>
+    </div>
+    <div class="container mx-auto px-4">
+        <h2 class="section-title" style="text-align: center;">Experience</h2>
+        <p class="section-subtitle" style="text-align: center;">Where I've worked</p>
+
+        <div style="max-width: 600px; margin: 0 auto;">
+            <div style="position: relative; padding-left: 2rem; border-left: 2px solid var(--accent);">
+                <div style="position: relative; padding-bottom: 2rem;">
+                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
+                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">MAR 2024 - APR 2024</p>
+                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">Physical Plant Facilities Department</h5>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem;">Southern Luzon State University - PTP Program</p>
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Designed and updated facility layouts and emergency exit plans using AutoCAD
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Inspected emergency lights and fire extinguishers for safety compliance
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Conducted inventory audits and applied asset tags to university property
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Handled daily office operations, documentation, and cross-department communication
+                        </li>
+                    </ul>
+                </div>
+                <div style="position: relative; padding-bottom: 0;">
+                    <div style="position: absolute; left: -2.4rem; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg-primary);"></div>
+                    <p style="font-size: 0.82rem; color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem;">AUG 2025 - NOV 2025</p>
+                    <h5 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem;">Freelance Software Developer</h5>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem;">N/A - Work from Home</p>
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Developed a full-stack signature verification application using PyTorch, ResNet-18, and Flask to support academic thesis research
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Built a signature verification system using Triplet Loss to compare reference signatures against unknown samples for authentication
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Developed a web-based user interface with Flask for uploading signature samples and viewing real-time verification results
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Integrated PyTorch models into the backend for real-time image processing and model inference
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Created data preprocessing scripts to prepare, normalize, and format signature image datasets for model training
+                        </li>
+                        <li style="padding: 0.35rem 0; display: flex; align-items: flex-start; gap: 0.6rem; color: var(--text-secondary); font-size: 0.88rem;">
+                            <i class="fas fa-check-circle" style="color: var(--accent); margin-top: 0.25rem; flex-shrink: 0; font-size: 0.75rem;"></i>
+                            Delivered functional code and technical documentation within project deadlines
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="awards" class="scroll-section" data-scene="awards" data-scene-index="05" data-scene-label="Awards">
+    <div class="section-separator" data-separator="awards" data-separator-index="05" data-separator-label="Awards" aria-hidden="true">
+        <span class="section-separator__index">05</span>
+        <span class="section-separator__label">Awards</span>
+    </div>
+    <div class="container mx-auto px-4">
+        <h2 class="section-title" style="text-align: center;">Awards &amp; Certifications</h2>
+        <p class="section-subtitle" style="text-align: center;">Recognition and credentials</p>
+        <div style="max-width: 600px; margin: 0 auto;">
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;">
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
+                    <i class="fas fa-graduation-cap" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
+                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">DOST Scholar</h6>
+                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">S&amp;T Scholarship 2021-2025</p>
+                </div>
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
+                    <i class="fas fa-award" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
+                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Academic Excellence Awardee</h6>
+                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">With Honours 2016-2021</p>
+                </div>
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
+                    <i class="fas fa-star" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
+                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Dean's Lister</h6>
+                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">2021-2025</p>
+                </div>
+                <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: center; flex: 1; min-width: 180px;">
+                    <i class="fas fa-shield-alt" style="font-size: 1.5rem; color: var(--accent); margin-bottom: 0.5rem;"></i>
+                    <h6 style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Safety Officer 2</h6>
+                    <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0;">DOLE Accredited SO2 - 2024</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="scroll-section" data-scene="contact" data-scene-index="06" data-scene-label="Contact">
+    <div class="section-separator" data-separator="contact" data-separator-index="06" data-separator-label="Contact" aria-hidden="true">
+        <span class="section-separator__index">06</span>
+        <span class="section-separator__label">Contact</span>
+    </div>
+    <div class="container mx-auto px-4">
+        <h2 class="section-title" style="text-align: center;">Contact</h2>
+        <p class="section-subtitle" style="text-align: center;">Get in touch</p>
+        <div style="display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap;">
+            <a href="mailto:{{ contact_email }}" class="ui-btn ui-btn--primary" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                <i class="far fa-envelope"></i> Email
+            </a>
+            <a href="https://github.com/NovaProtocol" target="_blank" rel="noopener" class="ui-btn ui-btn--outline" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                <i class="fab fa-github"></i> GitHub
+            </a>
+            <a href="https://www.linkedin.com/in/khyles-gibrian-ramos/" target="_blank" rel="noopener" class="ui-btn ui-btn--outline" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                <i class="fab fa-linkedin-in"></i> LinkedIn
+            </a>
+        </div>
+        <!-- The address in text, with the same copy control the header panel uses:
+             a mailto needs a mail handler, and this is what works without one. -->
+        <p style="display: flex; justify-content: center; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem;">
+            <span style="font-family: var(--ui-font-mono); font-size: 0.85rem; color: var(--ui-on-surface-variant);">{{ contact_email }}</span>
+            <button type="button" class="ui-btn ui-btn--outline" data-contact-copy data-copy-value="{{ contact_email }}"
+                    title="Copy the address to the clipboard" aria-label="Copy the address to the clipboard">Copy address</button>
+            <span data-contact-status role="status" aria-live="polite" style="font-size: 0.75rem; color: var(--ui-primary);"></span>
+        </p>
+    </div>
+</section>
+{% endblock %}
