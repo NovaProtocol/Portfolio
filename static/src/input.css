@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Registered colour tokens let the single backdrop cross-fade its accent when
+   the active section changes at a separator boundary. */
+@property --scene-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #64ffda;
+}
+@property --scene-accent-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #38bdf8;
+}
+.scroll-bg,
+.scroll-fore {
+  transition: --scene-accent 420ms ease, --scene-accent-2 420ms ease;
+}
+
 /* Native scrollbars follow the active theme so dark panels never show a light
    track. Chrome/Safari get the thin rounded WebKit scrollbar; Firefox gets the
    standard thin colours. The track stays transparent over any panel. */
@@ -90,8 +107,7 @@ main,
   top: -24vmax;
   right: -14vmax;
   opacity: 0.11;
-  background: radial-gradient(circle, var(--ui-primary) 0%, transparent 62%);
-  transform: translate3d(calc(var(--bg-p, 0) * -10vw), calc(var(--bg-p, 0) * 18vh), 0);
+  background: radial-gradient(circle, var(--scene-accent, var(--ui-primary)) 0%, transparent 62%);
 }
 .scroll-bg__glow--b {
   width: 62vmax;
@@ -99,73 +115,63 @@ main,
   bottom: -26vmax;
   left: -18vmax;
   opacity: 0.08;
-  background: radial-gradient(circle, var(--ui-info) 0%, transparent 62%);
-  transform: translate3d(calc(var(--bg-p, 0) * 12vw), calc(var(--bg-p, 0) * -16vh), 0);
+  background: radial-gradient(circle, var(--scene-accent-2, var(--ui-info)) 0%, transparent 62%);
 }
-/* Per-scene accents stay inside the theme tokens: each home section mixes
-   primary, info, success, warning and error so its backdrop and separator
-   read as a different scene without hard-coded colours. */
-[data-scene="hero"] {
+/* Section accents stay inside the theme tokens: each home section mixes
+   primary, info, success, warning and error so its separator block and the
+   active backdrop accent use matching colours without hard-coded values. */
+.scroll-section[data-scene="hero"],
+.scroll-bg[data-scene="hero"],
+.scroll-fore[data-scene="hero"] {
   --scene-accent: var(--ui-primary);
   --scene-accent-2: var(--ui-info);
 }
-[data-scene="about"] {
+.scroll-section[data-scene="about"],
+.scroll-bg[data-scene="about"],
+.scroll-fore[data-scene="about"] {
   --scene-accent: var(--ui-info);
   --scene-accent-2: var(--ui-primary);
 }
-[data-scene="skills"] {
+.scroll-section[data-scene="skills"],
+.scroll-bg[data-scene="skills"],
+.scroll-fore[data-scene="skills"] {
   --scene-accent: var(--ui-warning);
   --scene-accent-2: var(--ui-primary);
 }
-[data-scene="education"] {
+.scroll-section[data-scene="education"],
+.scroll-bg[data-scene="education"],
+.scroll-fore[data-scene="education"] {
   --scene-accent: color-mix(in srgb, var(--ui-info) 55%, var(--ui-error));
   --scene-accent-2: var(--ui-primary);
 }
-[data-scene="experience"] {
+.scroll-section[data-scene="experience"],
+.scroll-bg[data-scene="experience"],
+.scroll-fore[data-scene="experience"] {
   --scene-accent: var(--ui-success);
   --scene-accent-2: var(--ui-info);
 }
-[data-scene="awards"] {
+.scroll-section[data-scene="awards"],
+.scroll-bg[data-scene="awards"],
+.scroll-fore[data-scene="awards"] {
   --scene-accent: color-mix(in srgb, var(--ui-warning) 55%, var(--ui-error));
   --scene-accent-2: var(--ui-info);
 }
-[data-scene="contact"] {
+.scroll-section[data-scene="contact"],
+.scroll-bg[data-scene="contact"],
+.scroll-fore[data-scene="contact"] {
   --scene-accent: color-mix(in srgb, var(--ui-primary) 55%, var(--ui-info));
   --scene-accent-2: var(--ui-primary);
 }
-[data-scene="default"] {
+.scroll-section[data-scene="default"],
+.scroll-bg[data-scene="default"],
+.scroll-fore[data-scene="default"] {
   --scene-accent: var(--ui-primary);
   --scene-accent-2: var(--ui-info);
 }
-/* Home scenes live inside their owning section in a sticky zero-height
-   .scene-layer. Section overflow clip keeps each scene inside its own band
-   natively, so fast scroll and jumps cannot paint into another section. The
-   fallback default scene stays in the fixed hosts for pages without sections. */
-.scene-layer {
-  position: sticky;
-  top: 0;
-  height: 0;
-  align-self: flex-start;
-  pointer-events: none;
-}
-.scene-layer > .backdrop-scene,
-.scene-layer > .fore-scene {
-  inset: 0 0 auto 0;
-  height: 100vh;
-}
-.backdrop-scene,
-.fore-scene {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.backdrop-scene { z-index: 0; }
-.fore-scene { z-index: 2; }
 /* Central scrim over the mechanical layers: gears stay vivid near the viewport
    edges, while the content column fades toward the theme surface so text keeps
    contrast in both themes. Fixed to the viewport, independent of parallax. */
-.scroll-bg::after,
-.scene-layer .backdrop-scene::after {
+.scroll-bg::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -199,17 +205,17 @@ main,
 .machine-layer--far {
   --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 30%, transparent);
   --machine-body: color-mix(in srgb, var(--ui-surface-variant) 92%, var(--scene-accent, var(--ui-primary)));
-  transform: translate3d(0, var(--scene-par-far, var(--par-far, 0px)), 0);
+  transform: translate3d(0, 0, 0);
 }
 .machine-layer--mid {
   --machine-ink: color-mix(in srgb, var(--scene-accent-2, var(--ui-info)) 34%, transparent);
   --machine-body: color-mix(in srgb, var(--ui-surface-variant) 92%, var(--scene-accent-2, var(--ui-info)));
-  transform: translate3d(0, var(--scene-par-mid, var(--par-mid, 0px)), 0);
+  transform: translate3d(0, 0, 0);
 }
 .machine-layer--near {
   --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 42%, transparent);
   --machine-body: color-mix(in srgb, var(--ui-surface-variant) 84%, var(--scene-accent, var(--ui-primary)));
-  transform: translate3d(0, var(--scene-par-near, var(--par-near, 0px)), 0);
+  transform: translate3d(0, 0, 0);
 }
 [data-theme="light"] .machine-layer--far {
   --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 36%, transparent);
@@ -243,7 +249,7 @@ main,
 }
 .machine-layer--fore {
   --machine-ink: color-mix(in srgb, var(--scene-accent, var(--ui-primary)) 12%, transparent);
-  transform: translate3d(0, var(--scene-par-fore, var(--par-fore, 0px)), 0);
+  transform: translate3d(0, 0, 0);
   -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.85) 1.5%, transparent 4.5%, transparent 95.5%, rgba(0, 0, 0, 0.85) 98.5%, #000 100%);
   mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.85) 1.5%, transparent 4.5%, transparent 95.5%, rgba(0, 0, 0, 0.85) 98.5%, #000 100%);
 }
@@ -335,13 +341,13 @@ main,
 }
 
 /* Home sections are cut by a solid filled band at the top: a full-width block
-   filled from the scene accent, with the index and label inside the block.
+   filled from the section accent, with the index and label inside the block.
    Dark theme fills with a bright accent mix and near-black ink; light theme
-   darkens the accent mix so white ink stays at or above 4.5:1. The block paints
-   above both scenes so it cuts one backdrop scene from the next. */
+   darkens the accent mix so white ink stays at or above 4.5:1. The same accent
+   drives the active backdrop colour while the layers stay continuous behind
+   every section. */
 .scroll-section {
   position: relative;
-  overflow: clip;
 }
 .scroll-section > .container {
   position: relative;
@@ -405,6 +411,8 @@ html[data-theme="light"] .section-separator {
 .skip-link:focus { top: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {
+  .scroll-bg,
+  .scroll-fore { transition: none; }
   .skip-link { transition: none; }
   .scroll-bg__glow,
   .machine-layer,
@@ -413,8 +421,7 @@ html[data-theme="light"] .section-separator {
 }
 
 @media (max-width: 767px) {
-  .scroll-bg::after,
-  .scene-layer .backdrop-scene::after {
+  .scroll-bg::after {
     background: linear-gradient(90deg,
       transparent 0%,
       color-mix(in srgb, var(--ui-surface) 62%, transparent) 2%,

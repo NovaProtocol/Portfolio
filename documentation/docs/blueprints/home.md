@@ -114,70 +114,69 @@ Motion is limited to a low-contrast scroll-linked mechanical backdrop and
 foreground scroll feedback:
 
 - `static/js/scroll-background.js` handles passive scroll events directly and
-  caches section geometry on load, resize, font load and ResizeObserver. It
-  writes transforms directly to the two `.scroll-bg` glows, the layers of
-  visible scenes and the foreground progress marks, with no root custom
-  property writes or per-frame layout reads. The fixed `.scroll-bg` layer in
-  `_shell/base.html` holds two soft radial colour fields that drift with scroll
-  progress and the fixed hosts used by the fallback `default` scene on pages
-  without `.scroll-section`. On the home page each `.scroll-section` gets a
-  zero-height sticky `.scene-layer` containing its `.backdrop-scene` and
-  `.fore-scene` (`hero`, `about`, `skills`, `education`, `experience`, `awards`,
-  `contact`). Section `overflow: clip` keeps each scene inside its own band
-  natively, so fast scroll and jumps cannot paint into another section. Each
-  scene holds far, mid and near layers of inline SVG art, and its matching
-  `.fore-scene` holds the foreground layer above the content. Closed parts
-  (gears, cams, pulleys, wheels, pistons, pivot blocks and plates) carry an
-  opaque theme-matched `.m-body` fill behind their strokes, so nearer parts
-  occlude farther ones. A theme-surface scrim covers the content column between
-  5% and 95% of the viewport width while leaving the outer edges transparent,
-  so gears stay vivid near the edges and fade behind text; it is drawn by
-  `.scene-layer .backdrop-scene::after` on home scenes and by `.scroll-bg::after`
-  for the fixed fallback host. The foreground layer keeps its mask clear from
-  4.5% to 95.5%, stays `pointer-events: none` and uses unfilled silhouettes.
-- Each scene varies its mechanism cluster, layout, direction and density: hero
-  mixes gears and a cam, about uses linkage and bearing marks, skills combines
-  gears with circuit chips and traces, education uses protractors and
-  dimensions, experience uses belts and pistons, awards uses rosettes and
-  bearings, and contact uses pulleys and circuit nodes. Scene accents mix the
-  `--ui-*` theme tokens (primary, info, warning, success, error) in
-  `static/src/input.css`, so skills amber reads differently from about blue,
-  experience green and contact cyan.
+  caches section geometry and part bounds on load, resize, font load and
+  ResizeObserver. It writes transforms directly to the two `.scroll-bg` glows,
+  the four `.machine-layer` elements and the foreground progress marks, with no
+  root custom property writes or per-frame layout reads. `_shell/base.html`
+  provides one continuous backdrop and foreground host: `#scroll-bg` holds the
+  two soft radial glows plus the fixed far, mid and near `.machine-layer`
+  elements, and `#scroll-fore` holds the fixed foreground `.machine-layer`. The
+  same layer elements stay in place across every section and page; sections do
+  not mount or clip their own scenes. Closed parts (gears, cams, pulleys,
+  wheels, pistons, pivot blocks and plates) carry an opaque theme-matched
+  `.m-body` fill behind their strokes, so nearer parts occlude farther ones. A
+  theme-surface scrim covers the content column between 5% and 95% of the
+  viewport width while leaving the outer edges transparent, so gears stay vivid
+  near the edges and fade behind text; it is drawn by `.scroll-bg::after`. The
+  foreground layer keeps its mask clear from 4.5% to 95.5%, stays
+  `pointer-events: none` and uses unfilled silhouettes.
+- The single backdrop carries mechanical art spread across the full
+  page height: gears, cams, pistons, belts, pulleys, springs, linkage arms,
+  drafting marks and schematics, with a faint blueprint grid in the far layer
+  and edge gear arcs plus ruler ticks in the foreground overlay. Accent colour
+  comes from the active home section rather than a separate scene: hero uses
+  primary mint, about info blue, skills warning amber, education an info/error
+  violet, experience success green, awards a warning/error orange and contact a
+  primary/info cyan. Scoped `[data-scene]` token rules in `static/src/input.css`
+  define `--scene-accent` and `--scene-accent-2` from the `--ui-*` theme tokens
+  on each section and on the `#scroll-bg` and `#scroll-fore` hosts; the script
+  sets `data-scene` on those hosts and on the root from the active section.
 - Each layer travels a different distance over a full scroll: far 14vh, mid
   34vh, near 62vh, foreground 100vh. Farther layers use smaller, fainter, slower
-  parts; nearer layers use larger, stronger, faster parts. Parts sit around each
-  section's scroll anchor so every scene stays populated, with a faint blueprint
-  grid in the far layer and edge gear arcs plus ruler ticks in the foreground
-  overlay.
-- Home scenes are owned and clipped by their section: the sticky
-  `.scene-layer` pins the viewport frame while its section is in view, and the
-  section's `overflow: clip` cuts both backdrop and foreground at the section
-  box. Paint order inside a section is backdrop 0, content 1, foreground 2,
-  separator 3, so the solid separator block stays above both scenes and scene
-  parts cannot cross its band. `#scroll-bg[data-scene]` names the section
-  crossing the 55% viewport line; scene clip metadata updates from cached
-  geometry without a layout read, and the boundary holds even when the page
-  jumps across several sections.
+  parts; nearer layers use larger, stronger, faster parts. Parts sit from just
+  above the viewport to roughly 190vh so every layer stays populated across the
+  full page scroll.
+- The active section is chosen from cached section and separator tops against a
+  viewport probe at 55% height, with the last section forced active at the page
+  end. On a boundary `data-scene` changes on the fixed hosts, so the same
+  backdrop ink, body fills and glows recolor from the next map.
+  `@property --scene-accent` and `--scene-accent-2` register both tokens as
+  colours and a `.scroll-bg` / `.scroll-fore` transition cross-fades them over
+  420ms, so the boundary is a smooth colour change rather than a hard flash.
+  `#scroll-bg[data-scene]`, `data-scene-index` and `data-scene-label` name the
+  active section.
 - Each part carries `data-mechanism` and `data-running`; rotor groups carry
   `data-spin`. Running mechanisms turn with scroll progress and reverse when
   scrolling up. Idle gears, drafting marks and static schematics never change
-  transform. The scroll listener updates synchronously from cached geometry and
-  touches only the scenes intersecting the viewport, with no requestAnimationFrame
-  frame or layout read per event and no work while idle.
+  transform. The scroll listener updates synchronously with no
+  requestAnimationFrame delay, layout read or work while idle; machine updates
+  run only for parts whose cached bounds intersect the viewport, and offscreen
+  parts catch up when they enter view.
 - Foreground feedback is plain DOM: the top hairline `.scroll-progress` bar, the
   desktop `.scroll-rail` dot, and the `.section-separator` block at each
   bordered home section top. The separator is a full-width solid filled band
-  (`clamp(3rem, 4.5vw, 3.75rem)` tall) whose fill mixes the scene accent with
+  (`clamp(3rem, 4.5vw, 3.75rem)` tall) whose fill mixes the section accent with
   the theme surface: 82% accent over the dark surface with near-black ink, and
   72% accent over `--ui-on-surface` in light theme with white ink, both at or
   above 4.5:1. The index mark and label sit inside the block, spaced to the
   container gutters. The block stays static under reduced motion.
-- `prefers-reduced-motion: reduce` renders each scene as a static frame at its
-  own section anchor with distinct per-scene `--scene-par-*` offsets, direct
-  layer transforms and no scroll-driven rotation, so every section still shows
-  its own scene; scrolling only updates active scene metadata and the foreground
-  progress marks. Live media-query changes switch between static and animated
-  states. Scroll updates stop while the tab is hidden (`data-bg-state="hidden"`).
+- `prefers-reduced-motion: reduce` renders the single backdrop as a static frame
+  at progress 0.30 with direct layer transforms and no scroll-driven rotation or
+  glow movement; the accent still switches at separator boundaries with the
+  CSS transition disabled. Scrolling only updates active section metadata and
+  the foreground progress marks. Live media-query changes switch between static
+  and animated states. Scroll updates stop while the tab is hidden
+  (`data-bg-state="hidden"`).
 - On screens under 768px the heavy parts and foreground rulers are hidden and
   layer ink alpha drops, leaving small edge peeks and the blueprint grid visible
   without horizontal overflow.

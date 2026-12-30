@@ -1,10 +1,11 @@
 /* Multi-layer scroll parallax backdrop and foreground scroll indicators.
-   Each content section owns a backdrop scene composed of four depth layers
-   (far, mid, near, foreground overlay). Every scene translates its layers at
-   their own rate across the full page scroll, and each scene is clipped by its
-   owning section with the solid separator block above it. Running
-   mechanisms turn with scroll progress, idle parts stay locked, and no content
-   is hidden or revealed on scroll. */
+   One continuous backdrop covers the whole page with four depth layers (far,
+   mid, near, foreground overlay) that translate at their own rate across the
+   full scroll. Each home section keeps a solid separator block and selects the
+   backdrop accent from the active section as it crosses the viewport probe;
+   the same layers and mechanisms stay in place and recolor smoothly. Running
+   parts turn with scroll progress, idle parts stay locked, and no content is
+   hidden or revealed on scroll. */
 (function () {
     var root = document.documentElement;
     var bg = document.getElementById('scroll-bg');
@@ -28,7 +29,7 @@
     var viewportHeight = 0;
     var docHeight = 0;
     var maxScroll = 0;
-    var activeScene = null;
+    var activeSection = null;
     var bar = document.querySelector('.scroll-progress__bar');
     var railDot = document.querySelector('.scroll-rail__dot');
     var glowA = bg.querySelector('.scroll-bg__glow--a');
@@ -37,14 +38,12 @@
     /* Travel in viewport-heights over a full scroll. Each layer moves by its
        own rate so layers slide relative to one another. */
     var LAYERS = [
-        { name: 'far', travel: 14 },
-        { name: 'mid', travel: 34 },
-        { name: 'near', travel: 62 },
-        { name: 'fore', travel: 100 }
+        { name: 'far', travel: 14, el: document.getElementById('machine-far') },
+        { name: 'mid', travel: 34, el: document.getElementById('machine-mid') },
+        { name: 'near', travel: 62, el: document.getElementById('machine-near') },
+        { name: 'fore', travel: 100, el: document.getElementById('machine-fore') }
     ];
-    var LAYER_TRAVEL = { far: 14, mid: 34, near: 62, fore: 100 };
-    var scenes = [];
-    var currentUpdates = [];
+    var layerTranslate = { far: 0, mid: 0, near: 0, fore: 0 };
 
     function clamp(value) {
         return value < 0 ? 0 : (value > 1 ? 1 : value);
@@ -64,6 +63,13 @@
        one parallax layer. No external assets are loaded.
        --------------------------------------------------------------------- */
     var SVG_NS = 'http://www.w3.org/2000/svg';
+    var machineUpdates = [];
+    var parts = [];
+    var currentPart = null;
+
+    function addUpdate(fn) {
+        machineUpdates.push({ part: currentPart, fn: fn });
+    }
 
     function svgNode(name, attrs) {
         var node = document.createElementNS(SVG_NS, name);
@@ -80,7 +86,6 @@
         part.dataset.mechanism = cfg.mechanism;
         part.dataset.running = cfg.running ? 'true' : 'false';
         part.dataset.layer = layer.dataset.parallax || '';
-        if (cfg.f != null) part.dataset.f = String(cfg.f);
         var style = part.style;
         style.top = cfg.top;
         if (cfg.left != null) style.left = cfg.left;
@@ -94,6 +99,8 @@
         });
         part.appendChild(svg);
         layer.appendChild(part);
+        parts.push(part);
+        currentPart = part;
         return svg;
     }
 
@@ -151,7 +158,7 @@
 
     function spin(rotor, label, turns, direction, phaseDeg) {
         rotor.dataset.spin = label;
-        currentUpdates.push(function (p) {
+        addUpdate(function (p) {
             var deg = (phaseDeg || 0) + p * turns * 360 * (direction || 1);
             rotor.setAttribute('transform', 'rotate(' + deg.toFixed(3) + ')');
         });
@@ -236,7 +243,7 @@
         }
 
         if (cfg.running) {
-            currentUpdates.push(function (p) {
+            addUpdate(function (p) {
                 var theta = (p * turns + phase) * Math.PI * 2;
                 var dy = lift * Math.sin(theta);
                 follower.setAttribute('transform', 'translate(0 ' + dy.toFixed(2) + ')');
@@ -287,7 +294,7 @@
         svg.appendChild(piston);
 
         if (cfg.running) {
-            currentUpdates.push(function (p) {
+            addUpdate(function (p) {
                 var theta = (p * turns + phase) * Math.PI * 2;
                 var px = cx + crankR * Math.sin(theta);
                 var crankY = cy - crankR * Math.cos(theta);
@@ -355,7 +362,7 @@
         if (belt) {
             belt.setAttribute('stroke-dasharray', '7 5');
             if (cfg.running) {
-                currentUpdates.push(function (p) {
+                addUpdate(function (p) {
                     belt.setAttribute('stroke-dashoffset', (-(p * turns + phase) * 2 * Math.PI * beltR).toFixed(2));
                 });
             }
@@ -436,7 +443,7 @@
             couplerCap.setAttribute('cy', cy.toFixed(2));
         }
         applyLinkage(0);
-        if (cfg.running) currentUpdates.push(applyLinkage);
+        if (cfg.running) addUpdate(applyLinkage);
     }
 
     /* Block-and-tackle pulley pair with a travelling dashed rope. */
@@ -493,7 +500,7 @@
         rope.setAttribute('stroke-dasharray', '6 5');
         svg.appendChild(rope);
         if (cfg.running) {
-            currentUpdates.push(function (p) {
+            addUpdate(function (p) {
                 rope.setAttribute('stroke-dashoffset', (-(p * turns + phase) * 140).toFixed(2));
             });
         }
@@ -602,252 +609,37 @@
         }
     }
 
-    /* Circuit board traces, chip package and pads. Running traces animate
-       their dash offset with scroll progress. */
-    function buildCircuitPart(layer, cfg) {
-        var svg = addPart(layer, cfg);
-        if (!svg) return;
-        var variant = cfg.variant || 'chip';
-        var traces = [];
-        function trace(d) {
-            var path = svgNode('path', { d: d, class: 'm-line machine-trace' });
-            svg.appendChild(path);
-            traces.push(path);
-        }
-        function pad(cx, cy, r) {
-            svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: r || 4, class: 'm-body m-line' }));
-            svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: (r || 4) * 0.38, class: 'm-fill' }));
-        }
-        var i;
-        if (variant === 'chip') {
-            svg.appendChild(svgNode('rect', { x: 72, y: 44, width: 76, height: 64, rx: 4, class: 'm-body m-line' }));
-            svg.appendChild(svgNode('rect', { x: 84, y: 56, width: 52, height: 40, rx: 2, class: 'm-line' }));
-            for (i = 0; i < 6; i++) {
-                var pinY = 52 + i * 10;
-                svg.appendChild(svgNode('line', { x1: 56, y1: pinY, x2: 72, y2: pinY, class: 'm-line' }));
-                svg.appendChild(svgNode('line', { x1: 148, y1: pinY, x2: 164, y2: pinY, class: 'm-line' }));
-                if (i % 2 === 0) {
-                    svg.appendChild(svgNode('circle', { cx: 50, cy: pinY, r: 3.2, class: 'm-body m-line' }));
-                    svg.appendChild(svgNode('circle', { cx: 170, cy: pinY, r: 3.2, class: 'm-body m-line' }));
-                }
-            }
-            trace('M50 52H26V22H10');
-            trace('M170 72H194V42H210');
-            trace('M50 62H34V110H18');
-            trace('M170 82H186V122H202');
-            pad(10, 22, 4);
-            pad(210, 42, 4);
-            pad(18, 110, 4);
-            pad(202, 122, 4);
-            svg.appendChild(svgNode('line', { x1: 110, y1: 26, x2: 110, y2: 132, class: 'm-line m-dash m-fine' }));
-        } else {
-            svg.appendChild(svgNode('rect', { x: 34, y: 62, width: 44, height: 44, rx: 4, class: 'm-body m-line' }));
-            trace('M56 62V28H18');
-            trace('M78 84H132V52H188');
-            trace('M56 106V136H112');
-            trace('M132 84V118H166');
-            pad(18, 28, 4.5);
-            pad(188, 52, 4.5);
-            pad(112, 136, 4.5);
-            pad(166, 118, 4.5);
-            pad(132, 84, 3.5);
-            svg.appendChild(svgNode('circle', { cx: 56, cy: 84, r: 7, class: 'm-body m-line' }));
-            svg.appendChild(svgNode('circle', { cx: 56, cy: 84, r: 2.5, class: 'm-fill' }));
-            svg.appendChild(svgNode('line', { x1: 10, y1: 84, x2: 210, y2: 84, class: 'm-line m-dash m-fine' }));
-        }
-        if (cfg.running) {
-            traces.forEach(function (path, idx) {
-                path.setAttribute('stroke-dasharray', '10 7');
-                currentUpdates.push(function (p) {
-                    path.setAttribute('stroke-dashoffset', (-(p * (cfg.turns || 1) + (cfg.phase || 0)) * (120 + idx * 18)).toFixed(2));
-                });
-            });
-        }
-    }
-
-    /* Half-disc protractor with degree ticks, baseline and needle. */
-    function buildProtractorPart(layer, cfg) {
-        var svg = addPart(layer, cfg);
-        if (!svg) return;
-        var cx = 110;
-        var cy = 118;
-        var r = 86;
-        svg.appendChild(svgNode('path', {
-            d: 'M' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy,
-            class: 'm-body m-line'
-        }));
-        svg.appendChild(svgNode('path', {
-            d: 'M' + (cx - r * 0.72).toFixed(2) + ' ' + cy + 'A' + (r * 0.72).toFixed(2) + ' ' + (r * 0.72).toFixed(2) + ' 0 0 1 ' + (cx + r * 0.72).toFixed(2) + ' ' + cy,
-            class: 'm-line'
-        }));
-        svg.appendChild(svgNode('line', { x1: cx - r - 14, y1: cy, x2: cx + r + 14, y2: cy, class: 'm-line' }));
-        for (var i = 0; i <= 12; i++) {
-            var a = Math.PI + (i / 12) * Math.PI;
-            var long = i % 3 === 0;
-            var x1 = cx + Math.cos(a) * r;
-            var y1 = cy + Math.sin(a) * r;
-            var x2 = cx + Math.cos(a) * (r - (long ? 14 : 8));
-            var y2 = cy + Math.sin(a) * (r - (long ? 14 : 8));
-            svg.appendChild(svgNode('line', {
-                x1: x1.toFixed(2), y1: y1.toFixed(2), x2: x2.toFixed(2), y2: y2.toFixed(2),
-                class: 'm-line' + (long ? '' : ' m-fine')
-            }));
-        }
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 4, class: 'm-body m-line' }));
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 1.6, class: 'm-fill' }));
-        svg.appendChild(svgNode('line', { x1: cx, y1: cy, x2: cx + 46, y2: cy - 54, class: 'm-line m-dash m-fine' }));
-    }
-
-    /* Concentric award rosette with radial ticks and a petal outline. */
-    function buildRosettePart(layer, cfg) {
-        var svg = addPart(layer, cfg);
-        if (!svg) return;
-        var cx = 100;
-        var cy = 100;
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 76, class: 'm-body m-line' }));
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 62, class: 'm-line' }));
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 24, class: 'm-line' }));
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 7, class: 'm-body m-line' }));
-        svg.appendChild(svgNode('circle', { cx: cx, cy: cy, r: 2.5, class: 'm-fill' }));
-        var points = [];
-        var count = cfg.petals || 8;
-        for (var i = 0; i < count * 2; i++) {
-            var a = (i / (count * 2)) * Math.PI * 2 - Math.PI / 2;
-            var rad = i % 2 === 0 ? 76 : 46;
-            points.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
-        }
-        svg.appendChild(svgNode('path', {
-            d: 'M' + points.map(function (pt) {
-                return pt[0].toFixed(2) + ' ' + pt[1].toFixed(2);
-            }).join('L') + 'Z',
-            class: 'm-line'
-        }));
-        for (var j = 0; j < 12; j++) {
-            var b = (j / 12) * Math.PI * 2;
-            svg.appendChild(svgNode('line', {
-                x1: (cx + Math.cos(b) * 76).toFixed(2), y1: (cy + Math.sin(b) * 76).toFixed(2),
-                x2: (cx + Math.cos(b) * 86).toFixed(2), y2: (cy + Math.sin(b) * 86).toFixed(2),
-                class: 'm-line m-fine'
-            }));
-        }
-        svg.appendChild(svgNode('line', { x1: 10, y1: 100, x2: 190, y2: 100, class: 'm-line m-dash m-fine' }));
-        svg.appendChild(svgNode('line', { x1: 100, y1: 10, x2: 100, y2: 190, class: 'm-line m-dash m-fine' }));
-    }
-
     function buildRuler(layer, side) {
         if (!layer) return;
         var ruler = document.createElement('div');
         ruler.className = 'fore-ruler fore-ruler--' + side;
         ruler.dataset.mechanism = 'drafting-ruler';
         ruler.dataset.running = 'false';
+        ruler.dataset.layer = layer.dataset.parallax || '';
         layer.appendChild(ruler);
     }
 
     /* ---------------------------------------------------------------------
-       Scene layout. Each content section gets a backdrop scene with four
-       parallax layers. Parts sit at a screen fraction for the section's own
-       scroll anchor so every scene composes around its content while the
-       layers still travel at their own rates. The solid separator block at
-       the section top clips one scene from the next.
+       Scene layout. Elements run from just above the viewport to roughly
+       200vh so every layer stays populated across the full page scroll.
+       Farther layers carry smaller, fainter parts; nearer layers carry
+       larger, stronger parts.
        --------------------------------------------------------------------- */
-    function sectionProgressAnchor(section) {
-        if (!section) return 0.5;
-        var vh = window.innerHeight || 1;
-        var max = document.documentElement.scrollHeight - vh;
-        if (max <= 0) return 0;
-        var rect = section.getBoundingClientRect();
-        var center = rect.top + currentScrollY() + rect.height / 2;
-        return clamp((center - vh / 2) / max);
-    }
+    var far = LAYERS[0].el;
+    var mid = LAYERS[1].el;
+    var near = LAYERS[2].el;
+    var fore = LAYERS[3].el;
 
-    function partTop(scene, layerName, f) {
-        var travel = LAYER_TRAVEL[layerName] || 0;
-        return (f * 100 + travel * scene.pAnchor).toFixed(1) + 'vh';
-    }
-
-    function createScene(spec) {
-        var el = document.createElement('div');
-        el.className = 'backdrop-scene';
-        el.id = 'backdrop-scene-' + spec.id;
-        el.dataset.scene = spec.id;
-        el.dataset.sceneIndex = String(spec.index);
-        el.dataset.sceneLabel = spec.label;
-        el.dataset.visible = 'false';
-        el.dataset.active = 'false';
-        var layers = {};
-        ['far', 'mid', 'near'].forEach(function (name) {
-            var layer = document.createElement('div');
-            layer.className = 'machine-layer machine-layer--' + name;
-            layer.dataset.parallax = name;
-            layer.dataset.rate = String(LAYER_TRAVEL[name]);
-            layer.dataset.sceneLayer = name;
-            if (name === 'far') {
-                var grid = document.createElement('div');
-                grid.className = 'machine-grid';
-                layer.appendChild(grid);
-            }
-            el.appendChild(layer);
-            layers[name] = layer;
-        });
-
-        var fgEl = document.createElement('div');
-        fgEl.className = 'fore-scene';
-        fgEl.id = 'fore-scene-' + spec.id;
-        fgEl.dataset.scene = spec.id;
-        fgEl.dataset.sceneIndex = String(spec.index);
-        fgEl.dataset.visible = 'false';
-        fgEl.dataset.active = 'false';
-        var foreLayer = document.createElement('div');
-        foreLayer.className = 'machine-layer machine-layer--fore';
-        foreLayer.dataset.parallax = 'fore';
-        foreLayer.dataset.rate = String(LAYER_TRAVEL.fore);
-        foreLayer.dataset.sceneLayer = 'fore';
-        fgEl.appendChild(foreLayer);
-
-        var anchor = null;
-        if (spec.section) {
-            anchor = document.createElement('div');
-            anchor.className = 'scene-layer';
-            anchor.setAttribute('aria-hidden', 'true');
-            spec.section.insertBefore(anchor, spec.section.firstChild);
-            anchor.appendChild(el);
-            anchor.appendChild(fgEl);
-        } else {
-            bg.appendChild(el);
-            foreRoot.appendChild(fgEl);
-        }
-
-        return {
-            id: spec.id,
-            index: spec.index,
-            label: spec.label,
-            el: el,
-            fgEl: fgEl,
-            anchor: anchor,
-            layers: layers,
-            foreLayer: foreLayer,
-            updates: [],
-            pAnchor: 0.5,
-            section: spec.section || null,
-            isLast: !!spec.isLast
-        };
-    }
-
-    function buildHeroScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
+    function buildFar() {
+        if (!far) return;
         gearCluster(far, {
-            name: 'hero-far-gear', mechanism: 'far-gear', running: true, f: 0.22,
-            top: partTop(scene, 'far', 0.22), left: '-1.5vw', width: 'clamp(72px, 9vw, 118px)',
-            viewBox: '0 0 220 220',
-            gears: [{ cx: 110, cy: 110, teeth: 18, pitch: 78, depth: 11, spokes: 6, spin: 'hero-far-gear', turns: 0.55 }]
+            name: 'far-gear-a', mechanism: 'far-gear', running: true,
+            viewBox: '0 0 220 220', top: '6vh', left: '-1.5vw', width: 'clamp(72px, 9vw, 118px)',
+            gears: [{ cx: 110, cy: 110, teeth: 18, pitch: 78, depth: 11, spokes: 6, spin: 'far-gear-a', turns: 0.55 }]
         });
         gearCluster(far, {
-            name: 'hero-far-pair', cls: 'machine-part--hide-mobile', mechanism: 'idle-gear-pair', running: false, f: 0.72,
-            top: partTop(scene, 'far', 0.72), right: '1vw', width: 'clamp(120px, 15vw, 190px)',
-            viewBox: '0 0 280 220',
+            name: 'idle-pair', cls: 'machine-part--hide-mobile', mechanism: 'idle-gear-pair', running: false,
+            viewBox: '0 0 280 220', top: '14vh', right: '1vw', width: 'clamp(120px, 15vw, 190px)',
             gears: [
                 { cx: 185, cy: 135, teeth: 18, pitch: 66, depth: 10, spokes: 6, spokePhase: 0.1 },
                 { cx: 87, cy: 89, teeth: 12, pitch: 42, depth: 9, spokes: 4, spokePhase: 0.3 }
@@ -861,468 +653,347 @@
                 svg.appendChild(svgNode('circle', { cx: 185, cy: 135, r: 3, class: 'm-fill' }));
             }
         });
+        buildDraftingPart(far, {
+            name: 'far-crosshair-a', mechanism: 'drafting-crosshair', running: false,
+            viewBox: '0 0 160 160', top: '23vh', left: '7vw', width: 'clamp(68px, 8vw, 108px)',
+            variant: 'crosshair', cls: 'machine-part--hide-mobile'
+        });
+        buildDraftingPart(far, {
+            name: 'far-dimension-a', mechanism: 'drafting-dimension', running: false,
+            viewBox: '0 0 200 120', top: '31vh', right: '5vw', width: 'clamp(82px, 9vw, 122px)',
+            variant: 'dimension'
+        });
+        gearCluster(far, {
+            name: 'far-gear-b', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '39vh', left: '-1vw', width: 'clamp(78px, 10vw, 128px)',
+            gears: [{ cx: 110, cy: 110, teeth: 22, pitch: 76, depth: 12, spokes: 7, spokePhase: 0.1 }]
+        });
+        buildSpringPart(far, {
+            name: 'far-spring-a', cls: 'machine-part--hide-mobile', mechanism: 'spring', running: false,
+            viewBox: '0 0 120 240', top: '47vh', right: '2vw', width: 'clamp(56px, 6vw, 88px)', coils: 8
+        });
+        gearCluster(far, {
+            name: 'far-gear-c', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '55vh', left: '3vw', width: 'clamp(68px, 8vw, 105px)',
+            gears: [{ cx: 110, cy: 110, teeth: 14, pitch: 76, depth: 11, spokes: 5, spokePhase: 0.35 }]
+        });
+        buildDraftingPart(far, {
+            name: 'far-schematic-a', cls: 'machine-part--hide-mobile', mechanism: 'schematic', running: false,
+            viewBox: '0 0 190 150', top: '63vh', right: '7vw', width: 'clamp(80px, 9vw, 120px)',
+            variant: 'schematic'
+        });
+        gearCluster(far, {
+            name: 'far-gear-d', mechanism: 'far-gear', running: true,
+            viewBox: '0 0 220 220', top: '73vh', left: '-2vw', width: 'clamp(86px, 11vw, 140px)',
+            gears: [{ cx: 110, cy: 110, teeth: 20, pitch: 78, depth: 12, spokes: 6, spin: 'far-gear-d', turns: -0.45 }]
+        });
+        buildDraftingPart(far, {
+            name: 'far-hatch-a', cls: 'machine-part--hide-mobile', mechanism: 'drafting-hatch', running: false,
+            viewBox: '0 0 200 140', top: '82vh', right: '4vw', width: 'clamp(82px, 9vw, 118px)',
+            variant: 'hatch'
+        });
+        gearCluster(far, {
+            name: 'far-gear-e', cls: 'machine-part--hide-mobile', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '92vh', right: '-1vw', width: 'clamp(80px, 10vw, 130px)',
+            gears: [{ cx: 110, cy: 110, teeth: 18, pitch: 76, depth: 11, spokes: 6, spokePhase: 0.2 }]
+        });
+        buildSpringPart(far, {
+            name: 'far-spring-b', cls: 'machine-part--hide-mobile', mechanism: 'spring', running: false,
+            viewBox: '0 0 120 240', top: '103vh', left: '6vw', width: 'clamp(52px, 6vw, 82px)', coils: 7
+        });
+        gearCluster(far, {
+            name: 'far-gear-f', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '113vh', right: '2vw', width: 'clamp(72px, 9vw, 120px)',
+            gears: [{ cx: 110, cy: 110, teeth: 16, pitch: 76, depth: 11, spokes: 5, spokePhase: 0.4 }]
+        });
+        buildDraftingPart(far, {
+            name: 'far-crosshair-b', mechanism: 'drafting-crosshair', running: false,
+            viewBox: '0 0 160 160', top: '124vh', left: '8vw', width: 'clamp(64px, 7vw, 96px)',
+            variant: 'crosshair', cls: 'machine-part--hide-mobile'
+        });
+        gearCluster(far, {
+            name: 'far-gear-g', cls: 'machine-part--hide-mobile', mechanism: 'far-gear', running: true,
+            viewBox: '0 0 220 220', top: '135vh', left: '-2vw', width: 'clamp(86px, 11vw, 138px)',
+            gears: [{ cx: 110, cy: 110, teeth: 24, pitch: 78, depth: 12, spokes: 8, spin: 'far-gear-g', turns: 0.42 }]
+        });
+        buildDraftingPart(far, {
+            name: 'far-schematic-b', cls: 'machine-part--hide-mobile', mechanism: 'schematic', running: false,
+            viewBox: '0 0 190 150', top: '146vh', right: '6vw', width: 'clamp(78px, 9vw, 116px)',
+            variant: 'schematic'
+        });
+        buildSpringPart(far, {
+            name: 'far-spring-c', mechanism: 'spring', running: false,
+            viewBox: '0 0 120 240', top: '157vh', left: '3vw', width: 'clamp(54px, 6vw, 86px)', coils: 9
+        });
+        gearCluster(far, {
+            name: 'far-gear-h', cls: 'machine-part--hide-mobile', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '168vh', right: '-1vw', width: 'clamp(78px, 10vw, 128px)',
+            gears: [{ cx: 110, cy: 110, teeth: 18, pitch: 76, depth: 11, spokes: 6, spokePhase: 0.25 }]
+        });
+        buildDraftingPart(far, {
+            name: 'far-hatch-b', cls: 'machine-part--hide-mobile', mechanism: 'drafting-hatch', running: false,
+            viewBox: '0 0 200 140', top: '179vh', left: '7vw', width: 'clamp(80px, 9vw, 114px)',
+            variant: 'hatch'
+        });
+        gearCluster(far, {
+            name: 'far-gear-i', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '189vh', left: '1vw', width: 'clamp(72px, 9vw, 118px)',
+            gears: [{ cx: 110, cy: 110, teeth: 20, pitch: 78, depth: 12, spokes: 6, spokePhase: 0.5 }]
+        });
+    }
+
+    function buildMid() {
+        if (!mid) return;
+        gearCluster(mid, {
+            name: 'mid-gear-pair', mechanism: 'running-gear-pair', running: true,
+            viewBox: '0 0 260 250', top: '4vh', left: '-2.5vw', width: 'clamp(130px, 16vw, 225px)',
+            gears: [
+                { cx: 96, cy: 152, teeth: 24, pitch: 72, depth: 10, spokes: 6, spokePhase: 0.2, spin: 'mid-gear-big', turns: 1.2 },
+                { cx: 189, cy: 87, teeth: 14, pitch: 42, depth: 9, spokes: 5, spokePhase: 0.4, spin: 'mid-gear-small', turns: -1.2 * 24 / 14, spinPhase: 14 }
+            ],
+            axis: true
+        });
         buildCamPart(mid, {
-            name: 'hero-mid-cam', mechanism: 'cam-follower', running: true, f: 0.26,
-            top: partTop(scene, 'mid', 0.26), right: '0vw', width: 'clamp(112px, 13vw, 185px)',
-            viewBox: '0 0 220 290', turns: 1.1, phase: 0
+            name: 'mid-cam-a', mechanism: 'cam-follower', running: true,
+            viewBox: '0 0 220 290', top: '12vh', right: '0vw', width: 'clamp(112px, 13vw, 185px)',
+            turns: 1.1, phase: 0
+        });
+        buildLinkagePart(mid, {
+            name: 'mid-linkage-a', mechanism: 'linkage-arm', running: true,
+            viewBox: '0 0 240 230', top: '23vh', left: '1vw', width: 'clamp(118px, 13vw, 190px)',
+            turns: 1.0, phase: 0
+        });
+        buildSpringPart(mid, {
+            name: 'mid-spring-a', cls: 'machine-part--hide-mobile', mechanism: 'spring', running: false,
+            viewBox: '0 0 120 240', top: '32vh', right: '2vw', width: 'clamp(78px, 9vw, 132px)', coils: 9
+        });
+        buildBeltPart(mid, {
+            name: 'mid-belt-a', mechanism: 'belt-drive', running: true,
+            viewBox: '0 0 250 130', top: '42vh', left: '-2vw', width: 'clamp(132px, 15vw, 220px)',
+            turns: 1.3, phase: 0
         });
         buildDraftingPart(mid, {
-            name: 'hero-mid-dimension', cls: 'machine-part--hide-mobile', mechanism: 'drafting-dimension', running: false, f: 0.68,
-            top: partTop(scene, 'mid', 0.68), left: '2vw', width: 'clamp(82px, 9vw, 122px)',
-            viewBox: '0 0 200 120', variant: 'dimension'
+            name: 'mid-hatch-a', cls: 'machine-part--hide-mobile', mechanism: 'drafting-hatch', running: false,
+            viewBox: '0 0 200 140', top: '50vh', right: '7vw', width: 'clamp(80px, 9vw, 118px)',
+            variant: 'hatch'
         });
-        gearCluster(near, {
-            name: 'hero-near-pair', mechanism: 'running-gear-pair', running: true, f: 0.32,
-            top: partTop(scene, 'near', 0.32), left: '-4vw', width: 'clamp(168px, 21vw, 315px)',
-            viewBox: '0 0 260 250',
+        gearCluster(mid, {
+            name: 'mid-gear-train', mechanism: 'idle-gear-train', running: false,
+            viewBox: '0 0 300 230', top: '58vh', right: '-2vw', width: 'clamp(126px, 15vw, 215px)',
             gears: [
-                { cx: 96, cy: 152, teeth: 26, pitch: 74, depth: 11, spokes: 6, spokePhase: 0.2, spin: 'hero-near-big', turns: 1.5 },
-                { cx: 192, cy: 86, teeth: 15, pitch: 42, depth: 9, spokes: 5, spokePhase: 0.4, spin: 'hero-near-small', turns: -1.5 * 26 / 15, spinPhase: 14 }
+                { cx: 195, cy: 128, teeth: 20, pitch: 64, depth: 10, spokes: 6, spokePhase: 0.15 },
+                { cx: 106, cy: 96, teeth: 14, pitch: 44, depth: 9, spokes: 5, spokePhase: 0.35 },
+                { cx: 250, cy: 74, teeth: 10, pitch: 32, depth: 7, spokes: 4, spokePhase: 0.5 }
+            ],
+            extra: function (svg) {
+                svg.appendChild(svgNode('line', { x1: 195, y1: 20, x2: 195, y2: 210, class: 'm-line m-dash m-fine' }));
+                svg.appendChild(svgNode('line', { x1: 20, y1: 128, x2: 280, y2: 128, class: 'm-line m-dash m-fine' }));
+            }
+        });
+        buildLinkagePart(mid, {
+            name: 'mid-linkage-b', cls: 'machine-part--hide-mobile', mechanism: 'linkage-arm-idle', running: false,
+            viewBox: '0 0 240 230', top: '70vh', left: '2vw', width: 'clamp(112px, 13vw, 185px)',
+            turns: -1.0, phase: 0.3
+        });
+        buildPistonPart(mid, {
+            name: 'mid-piston-a', mechanism: 'slider-crank-piston', running: true,
+            viewBox: '0 0 240 270', top: '81vh', right: '1vw', width: 'clamp(105px, 12vw, 172px)',
+            turns: 1.8, phase: 0
+        });
+        buildPulleyPart(mid, {
+            name: 'mid-pulley-a', cls: 'machine-part--hide-mobile', mechanism: 'pulley-block', running: true,
+            viewBox: '0 0 200 240', top: '92vh', left: '0vw', width: 'clamp(96px, 11vw, 160px)',
+            turns: 1.2, phase: 0
+        });
+        gearCluster(mid, {
+            name: 'mid-gear-single', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '102vh', right: '3vw', width: 'clamp(90px, 10vw, 148px)',
+            gears: [{ cx: 110, cy: 110, teeth: 18, pitch: 78, depth: 12, spokes: 6, spokePhase: 0.3 }]
+        });
+        buildDraftingPart(mid, {
+            name: 'mid-crosshair-a', cls: 'machine-part--hide-mobile', mechanism: 'drafting-crosshair', running: false,
+            viewBox: '0 0 160 160', top: '111vh', left: '7vw', width: 'clamp(68px, 8vw, 108px)',
+            variant: 'crosshair'
+        });
+        buildSpringPart(mid, {
+            name: 'mid-spring-b', mechanism: 'spring', running: false,
+            viewBox: '0 0 120 240', top: '121vh', right: '1vw', width: 'clamp(76px, 9vw, 130px)', coils: 8
+        });
+        gearCluster(mid, {
+            name: 'mid-gear-pair-b', mechanism: 'idle-gear-pair', running: false,
+            viewBox: '0 0 260 250', top: '132vh', left: '-2vw', width: 'clamp(130px, 15vw, 220px)',
+            gears: [
+                { cx: 96, cy: 152, teeth: 22, pitch: 72, depth: 10, spokes: 6, spokePhase: 0.2 },
+                { cx: 189, cy: 87, teeth: 13, pitch: 42, depth: 9, spokes: 5, spokePhase: 0.4 }
+            ],
+            axis: true
+        });
+        buildCamPart(mid, {
+            name: 'mid-cam-b', cls: 'machine-part--hide-mobile', mechanism: 'cam-schematic', running: false,
+            viewBox: '0 0 220 290', top: '145vh', right: '0vw', width: 'clamp(108px, 12vw, 178px)',
+            turns: -1.0, phase: 0.4
+        });
+        buildBeltPart(mid, {
+            name: 'mid-belt-b', cls: 'machine-part--hide-mobile', mechanism: 'belt-schematic', running: false,
+            viewBox: '0 0 250 130', top: '157vh', left: '-1vw', width: 'clamp(126px, 14vw, 210px)',
+            turns: -1.25, phase: 0.2
+        });
+        buildLinkagePart(mid, {
+            name: 'mid-linkage-c', mechanism: 'linkage-arm-idle', running: false,
+            viewBox: '0 0 240 230', top: '169vh', right: '1vw', width: 'clamp(112px, 13vw, 185px)',
+            turns: 1.05, phase: 0.6
+        });
+        buildDraftingPart(mid, {
+            name: 'mid-bearing-a', cls: 'machine-part--hide-mobile', mechanism: 'drafting-bearing', running: false,
+            viewBox: '0 0 180 140', top: '181vh', left: '4vw', width: 'clamp(84px, 9vw, 124px)',
+            variant: 'bearing'
+        });
+    }
+
+    function buildNear() {
+        if (!near) return;
+        gearCluster(near, {
+            name: 'near-gear-pair', mechanism: 'running-gear-pair', running: true,
+            viewBox: '0 0 260 250', top: '5vh', left: '-4vw', width: 'clamp(168px, 21vw, 315px)',
+            gears: [
+                { cx: 96, cy: 152, teeth: 26, pitch: 74, depth: 11, spokes: 6, spokePhase: 0.2, spin: 'near-gear-big', turns: 1.5 },
+                { cx: 192, cy: 86, teeth: 15, pitch: 42, depth: 9, spokes: 5, spokePhase: 0.4, spin: 'near-gear-small', turns: -1.5 * 26 / 15, spinPhase: 14 }
             ],
             axis: true
         });
         buildCamPart(near, {
-            name: 'hero-near-cam', cls: 'machine-part--hide-mobile', mechanism: 'cam-schematic', running: false, f: 0.78,
-            top: partTop(scene, 'near', 0.78), right: '-1.5vw', width: 'clamp(145px, 17vw, 255px)',
-            viewBox: '0 0 220 290', turns: -1.4, phase: 0.35
-        });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        gearCluster(fore, {
-            name: 'hero-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear', running: true, f: 0.55,
-            top: partTop(scene, 'fore', 0.55), right: '-12vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 34, pitch: 148, depth: 20, spokes: 8, spin: 'hero-fore-gear', turns: 0.4 }],
-            axis: true
-        });
-        buildDraftingPart(fore, {
-            name: 'hero-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.2,
-            top: partTop(scene, 'fore', 0.2), left: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-    }
-
-    function buildAboutScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        buildDraftingPart(far, {
-            name: 'about-far-schematic', mechanism: 'schematic', running: false, f: 0.3,
-            top: partTop(scene, 'far', 0.3), right: '6vw', width: 'clamp(80px, 9vw, 120px)',
-            viewBox: '0 0 190 150', variant: 'schematic'
-        });
-        buildSpringPart(far, {
-            name: 'about-far-spring', cls: 'machine-part--hide-mobile', mechanism: 'spring', running: false, f: 0.76,
-            top: partTop(scene, 'far', 0.76), left: '4vw', width: 'clamp(54px, 6vw, 86px)',
-            viewBox: '0 0 120 240', coils: 8
-        });
-        buildLinkagePart(mid, {
-            name: 'about-mid-linkage', mechanism: 'linkage-arm', running: true, f: 0.35,
-            top: partTop(scene, 'mid', 0.35), left: '1vw', width: 'clamp(118px, 13vw, 190px)',
-            viewBox: '0 0 240 230', turns: 0.8, phase: 0.2
-        });
-        buildDraftingPart(mid, {
-            name: 'about-mid-bearing', cls: 'machine-part--hide-mobile', mechanism: 'drafting-bearing', running: false, f: 0.8,
-            top: partTop(scene, 'mid', 0.8), right: '4vw', width: 'clamp(84px, 9vw, 124px)',
-            viewBox: '0 0 180 140', variant: 'bearing'
+            name: 'near-cam-a', mechanism: 'cam-follower', running: true,
+            viewBox: '0 0 220 290', top: '14vh', right: '-1.5vw', width: 'clamp(145px, 17vw, 255px)',
+            turns: 1.5, phase: 0
         });
         buildBeltPart(near, {
-            name: 'about-near-belt', cls: 'machine-part--hide-mobile', mechanism: 'belt-schematic', running: false, f: 0.42,
-            top: partTop(scene, 'near', 0.42), right: '-3vw', width: 'clamp(160px, 19vw, 285px)',
-            viewBox: '0 0 250 130', turns: 1.4, phase: 0.1
-        });
-        buildSpringPart(near, {
-            name: 'about-near-spring', mechanism: 'spring', running: false, f: 0.82,
-            top: partTop(scene, 'near', 0.82), left: '-1vw', width: 'clamp(130px, 15vw, 220px)',
-            viewBox: '0 0 120 240', coils: 10
-        });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        buildDraftingPart(fore, {
-            name: 'about-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.5,
-            top: partTop(scene, 'fore', 0.5), left: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-        gearCluster(fore, {
-            name: 'about-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear-idle', running: false, f: 0.28,
-            top: partTop(scene, 'fore', 0.28), right: '-13vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 32, pitch: 148, depth: 20, spokes: 8 }],
-            axis: true
-        });
-    }
-
-    function buildSkillsScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        buildCircuitPart(far, {
-            name: 'skills-far-circuit', mechanism: 'circuit', running: true, f: 0.25,
-            top: partTop(scene, 'far', 0.25), left: '-1.5vw', width: 'clamp(96px, 11vw, 150px)',
-            viewBox: '0 0 220 160', variant: 'chip', turns: -0.9
-        });
-        gearCluster(far, {
-            name: 'skills-far-gear', cls: 'machine-part--hide-mobile', mechanism: 'idle-gear', running: false, f: 0.72,
-            top: partTop(scene, 'far', 0.72), right: '2vw', width: 'clamp(78px, 9vw, 128px)',
-            viewBox: '0 0 220 220',
-            gears: [{ cx: 110, cy: 110, teeth: 20, pitch: 76, depth: 11, spokes: 6, spokePhase: 0.2 }]
-        });
-        gearCluster(mid, {
-            name: 'skills-mid-pair', mechanism: 'running-gear-pair', running: true, f: 0.3,
-            top: partTop(scene, 'mid', 0.3), right: '-2vw', width: 'clamp(126px, 15vw, 215px)',
-            viewBox: '0 0 300 230',
-            gears: [
-                { cx: 195, cy: 128, teeth: 20, pitch: 64, depth: 10, spokes: 6, spokePhase: 0.15, spin: 'skills-mid-big', turns: -1.15 },
-                { cx: 106, cy: 96, teeth: 14, pitch: 44, depth: 9, spokes: 5, spokePhase: 0.35, spin: 'skills-mid-small', turns: 1.15 * 20 / 14, spinPhase: 12 },
-                { cx: 250, cy: 74, teeth: 10, pitch: 32, depth: 7, spokes: 4, spokePhase: 0.5 }
-            ]
-        });
-        buildCircuitPart(mid, {
-            name: 'skills-mid-circuit', cls: 'machine-part--hide-mobile', mechanism: 'circuit-node', running: true, f: 0.72,
-            top: partTop(scene, 'mid', 0.72), left: '2vw', width: 'clamp(96px, 11vw, 150px)',
-            viewBox: '0 0 220 160', variant: 'node', turns: -0.8, phase: 0.2
-        });
-        buildCircuitPart(near, {
-            name: 'skills-near-circuit', mechanism: 'circuit-chip', running: true, f: 0.34,
-            top: partTop(scene, 'near', 0.34), left: '-2vw', width: 'clamp(150px, 18vw, 270px)',
-            viewBox: '0 0 220 160', variant: 'chip', turns: -1.2
-        });
-        gearCluster(near, {
-            name: 'skills-near-gear', mechanism: 'far-gear', running: true, f: 0.76,
-            top: partTop(scene, 'near', 0.76), right: '0vw', width: 'clamp(136px, 15vw, 225px)',
-            viewBox: '0 0 220 220',
-            gears: [{ cx: 110, cy: 110, teeth: 22, pitch: 78, depth: 12, spokes: 7, spin: 'skills-near-gear', turns: -1.05 }],
-            axis: true
-        });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        buildCircuitPart(fore, {
-            name: 'skills-fore-circuit', cls: 'machine-part--hide-mobile', mechanism: 'foreground-circuit', running: true, f: 0.58,
-            top: partTop(scene, 'fore', 0.58), right: '-9vw', width: 'clamp(190px, 24vw, 360px)',
-            viewBox: '0 0 220 160', variant: 'chip', turns: -0.5
-        });
-        gearCluster(fore, {
-            name: 'skills-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear', running: true, f: 0.24,
-            top: partTop(scene, 'fore', 0.24), left: '-13vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 32, pitch: 148, depth: 20, spokes: 8, spin: 'skills-fore-gear', turns: -0.36 }],
-            axis: true
-        });
-        buildDraftingPart(fore, {
-            name: 'skills-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.82,
-            top: partTop(scene, 'fore', 0.82), right: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-    }
-
-    function buildEducationScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        buildProtractorPart(far, {
-            name: 'edu-far-protractor', mechanism: 'protractor', running: false, f: 0.28,
-            top: partTop(scene, 'far', 0.28), left: '-1vw', width: 'clamp(82px, 10vw, 132px)',
-            viewBox: '0 0 220 160'
-        });
-        buildDraftingPart(far, {
-            name: 'edu-far-crosshair', cls: 'machine-part--hide-mobile', mechanism: 'drafting-crosshair', running: false, f: 0.72,
-            top: partTop(scene, 'far', 0.72), right: '5vw', width: 'clamp(68px, 8vw, 108px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-        buildProtractorPart(mid, {
-            name: 'edu-mid-protractor', cls: 'machine-part--hide-mobile', mechanism: 'protractor', running: false, f: 0.36,
-            top: partTop(scene, 'mid', 0.36), right: '0vw', width: 'clamp(120px, 14vw, 200px)',
-            viewBox: '0 0 220 160'
-        });
-        buildSpringPart(mid, {
-            name: 'edu-mid-spring', mechanism: 'spring', running: false, f: 0.76,
-            top: partTop(scene, 'mid', 0.76), left: '1vw', width: 'clamp(78px, 9vw, 132px)',
-            viewBox: '0 0 120 240', coils: 9
-        });
-        buildLinkagePart(near, {
-            name: 'edu-near-linkage', cls: 'machine-part--hide-mobile', mechanism: 'linkage-arm-idle', running: false, f: 0.42,
-            top: partTop(scene, 'near', 0.42), left: '-1vw', width: 'clamp(136px, 15vw, 225px)',
-            viewBox: '0 0 240 230', turns: 1.0, phase: 0.3
-        });
-        buildDraftingPart(near, {
-            name: 'edu-near-dimension', mechanism: 'drafting-dimension', running: false, f: 0.78,
-            top: partTop(scene, 'near', 0.78), right: '0vw', width: 'clamp(136px, 16vw, 240px)',
-            viewBox: '0 0 200 120', variant: 'dimension'
-        });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        buildProtractorPart(fore, {
-            name: 'edu-fore-protractor', cls: 'machine-part--hide-mobile', mechanism: 'foreground-protractor', running: false, f: 0.52,
-            top: partTop(scene, 'fore', 0.52), left: '-8vw', width: 'clamp(200px, 25vw, 380px)',
-            viewBox: '0 0 220 160'
-        });
-        buildDraftingPart(fore, {
-            name: 'edu-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.26,
-            top: partTop(scene, 'fore', 0.26), right: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-    }
-
-    function buildExperienceScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        buildBeltPart(far, {
-            name: 'exp-far-belt', mechanism: 'belt-schematic', running: false, f: 0.24,
-            top: partTop(scene, 'far', 0.24), left: '0vw', width: 'clamp(96px, 11vw, 155px)',
-            viewBox: '0 0 250 130', turns: 1.2, phase: 0
-        });
-        buildDraftingPart(far, {
-            name: 'exp-far-hatch', cls: 'machine-part--hide-mobile', mechanism: 'drafting-hatch', running: false, f: 0.7,
-            top: partTop(scene, 'far', 0.7), right: '3vw', width: 'clamp(80px, 9vw, 118px)',
-            viewBox: '0 0 200 140', variant: 'hatch'
-        });
-        buildPistonPart(mid, {
-            name: 'exp-mid-piston', mechanism: 'slider-crank-piston', running: true, f: 0.3,
-            top: partTop(scene, 'mid', 0.3), left: '-2vw', width: 'clamp(105px, 12vw, 172px)',
-            viewBox: '0 0 240 270', turns: 1.7, phase: 0.1
-        });
-        buildBeltPart(mid, {
-            name: 'exp-mid-belt', cls: 'machine-part--hide-mobile', mechanism: 'belt-drive', running: true, f: 0.74,
-            top: partTop(scene, 'mid', 0.74), right: '-1vw', width: 'clamp(132px, 15vw, 220px)',
-            viewBox: '0 0 250 130', turns: 1.35, phase: 0.2
-        });
-        buildLinkagePart(near, {
-            name: 'exp-near-linkage', mechanism: 'linkage-arm', running: true, f: 0.38,
-            top: partTop(scene, 'near', 0.38), right: '-2vw', width: 'clamp(136px, 15vw, 225px)',
-            viewBox: '0 0 240 230', turns: 1.15, phase: 0.15
+            name: 'near-belt-a', cls: 'machine-part--hide-mobile', mechanism: 'belt-schematic', running: false,
+            viewBox: '0 0 250 130', top: '31vh', left: '-3vw', width: 'clamp(160px, 19vw, 285px)',
+            turns: 1.6, phase: 0
         });
         buildPistonPart(near, {
-            name: 'exp-near-piston', cls: 'machine-part--hide-mobile', mechanism: 'piston-schematic', running: false, f: 0.8,
-            top: partTop(scene, 'near', 0.8), left: '-1vw', width: 'clamp(140px, 16vw, 240px)',
-            viewBox: '0 0 240 270', turns: -1.9, phase: 0.4
+            name: 'near-piston-a', mechanism: 'slider-crank-piston', running: true,
+            viewBox: '0 0 240 270', top: '42vh', right: '-2vw', width: 'clamp(142px, 16vw, 240px)',
+            turns: 2.1, phase: 0
         });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        gearCluster(fore, {
-            name: 'exp-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear', running: true, f: 0.48,
-            top: partTop(scene, 'fore', 0.48), right: '-13vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 34, pitch: 148, depth: 20, spokes: 8, spin: 'exp-fore-gear', turns: 0.42 }],
-            axis: true
-        });
-        buildDraftingPart(fore, {
-            name: 'exp-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.78,
-            top: partTop(scene, 'fore', 0.78), left: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-    }
-
-    function buildAwardsScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        buildRosettePart(far, {
-            name: 'awards-far-rosette', mechanism: 'rosette', running: false, f: 0.28,
-            top: partTop(scene, 'far', 0.28), right: '4vw', width: 'clamp(78px, 9vw, 124px)',
-            viewBox: '0 0 200 200', petals: 8
-        });
-        buildDraftingPart(far, {
-            name: 'awards-far-hatch', cls: 'machine-part--hide-mobile', mechanism: 'drafting-hatch', running: false, f: 0.72,
-            top: partTop(scene, 'far', 0.72), left: '4vw', width: 'clamp(80px, 9vw, 114px)',
-            viewBox: '0 0 200 140', variant: 'hatch'
-        });
-        buildRosettePart(mid, {
-            name: 'awards-mid-rosette', cls: 'machine-part--hide-mobile', mechanism: 'rosette', running: false, f: 0.34,
-            top: partTop(scene, 'mid', 0.34), left: '0vw', width: 'clamp(116px, 14vw, 196px)',
-            viewBox: '0 0 200 200', petals: 10
-        });
-        buildDraftingPart(mid, {
-            name: 'awards-mid-bearing', mechanism: 'drafting-bearing', running: false, f: 0.76,
-            top: partTop(scene, 'mid', 0.76), right: '2vw', width: 'clamp(84px, 9vw, 124px)',
-            viewBox: '0 0 180 140', variant: 'bearing'
+        buildLinkagePart(near, {
+            name: 'near-linkage-a', cls: 'machine-part--hide-mobile', mechanism: 'linkage-arm-idle', running: false,
+            viewBox: '0 0 240 230', top: '55vh', left: '-1vw', width: 'clamp(136px, 15vw, 225px)',
+            turns: 1.2, phase: 0
         });
         gearCluster(near, {
-            name: 'awards-near-gear', mechanism: 'far-gear', running: true, f: 0.4,
-            top: partTop(scene, 'near', 0.4), left: '-1vw', width: 'clamp(136px, 15vw, 225px)',
-            viewBox: '0 0 220 220',
-            gears: [{ cx: 110, cy: 110, teeth: 22, pitch: 78, depth: 12, spokes: 7, spin: 'awards-near-gear', turns: 0.7 }],
+            name: 'near-gear-single', mechanism: 'far-gear', running: true,
+            viewBox: '0 0 220 220', top: '67vh', right: '1vw', width: 'clamp(136px, 15vw, 225px)',
+            gears: [{ cx: 110, cy: 110, teeth: 22, pitch: 78, depth: 12, spokes: 7, spin: 'near-gear-single', turns: 1.1 }],
             axis: true
-        });
-        buildRosettePart(near, {
-            name: 'awards-near-rosette', cls: 'machine-part--hide-mobile', mechanism: 'rosette-schematic', running: false, f: 0.78,
-            top: partTop(scene, 'near', 0.78), right: '0vw', width: 'clamp(140px, 16vw, 240px)',
-            viewBox: '0 0 200 200', petals: 12
-        });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        gearCluster(fore, {
-            name: 'awards-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear-idle', running: false, f: 0.52,
-            top: partTop(scene, 'fore', 0.52), left: '-13vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 34, pitch: 148, depth: 20, spokes: 8 }],
-            axis: true
-        });
-        buildDraftingPart(fore, {
-            name: 'awards-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.24,
-            top: partTop(scene, 'fore', 0.24), right: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-    }
-
-    function buildContactScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        buildCircuitPart(far, {
-            name: 'contact-far-circuit', mechanism: 'circuit-node', running: true, f: 0.3,
-            top: partTop(scene, 'far', 0.3), left: '1vw', width: 'clamp(94px, 11vw, 146px)',
-            viewBox: '0 0 220 160', variant: 'node', turns: 0.8
-        });
-        buildDraftingPart(far, {
-            name: 'contact-far-schematic', cls: 'machine-part--hide-mobile', mechanism: 'schematic', running: false, f: 0.72,
-            top: partTop(scene, 'far', 0.72), right: '6vw', width: 'clamp(78px, 9vw, 116px)',
-            viewBox: '0 0 190 150', variant: 'schematic'
-        });
-        buildPulleyPart(mid, {
-            name: 'contact-mid-pulley', mechanism: 'pulley-block', running: true, f: 0.34,
-            top: partTop(scene, 'mid', 0.34), right: '0vw', width: 'clamp(96px, 11vw, 160px)',
-            viewBox: '0 0 200 240', turns: 1.1, phase: 0.1
-        });
-        buildCircuitPart(mid, {
-            name: 'contact-mid-circuit', cls: 'machine-part--hide-mobile', mechanism: 'circuit', running: true, f: 0.76,
-            top: partTop(scene, 'mid', 0.76), left: '2vw', width: 'clamp(96px, 11vw, 150px)',
-            viewBox: '0 0 220 160', variant: 'chip', turns: 0.9
-        });
-        buildBeltPart(near, {
-            name: 'contact-near-belt', mechanism: 'belt-drive', running: true, f: 0.42,
-            top: partTop(scene, 'near', 0.42), left: '-2vw', width: 'clamp(155px, 18vw, 275px)',
-            viewBox: '0 0 250 130', turns: -1.3, phase: 0.15
         });
         buildPulleyPart(near, {
-            name: 'contact-near-pulley', cls: 'machine-part--hide-mobile', mechanism: 'pulley-schematic', running: false, f: 0.8,
-            top: partTop(scene, 'near', 0.8), right: '0vw', width: 'clamp(130px, 15vw, 220px)',
-            viewBox: '0 0 200 240', turns: 1.2, phase: 0.3
-        });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        gearCluster(fore, {
-            name: 'contact-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear', running: true, f: 0.5,
-            top: partTop(scene, 'fore', 0.5), right: '-12vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 32, pitch: 148, depth: 20, spokes: 8, spin: 'contact-fore-gear', turns: 0.36 }],
-            axis: true
-        });
-        buildDraftingPart(fore, {
-            name: 'contact-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.22,
-            top: partTop(scene, 'fore', 0.22), left: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
-        });
-    }
-
-    function buildDefaultScene(scene) {
-        var far = scene.layers.far;
-        var mid = scene.layers.mid;
-        var near = scene.layers.near;
-        var fore = scene.foreLayer;
-        gearCluster(far, {
-            name: 'default-far-gear', mechanism: 'far-gear', running: true, f: 0.3,
-            top: partTop(scene, 'far', 0.3), left: '-1.5vw', width: 'clamp(72px, 9vw, 118px)',
-            viewBox: '0 0 220 220',
-            gears: [{ cx: 110, cy: 110, teeth: 18, pitch: 78, depth: 11, spokes: 6, spin: 'default-far-gear', turns: 0.55 }]
-        });
-        buildDraftingPart(far, {
-            name: 'default-far-schematic', cls: 'machine-part--hide-mobile', mechanism: 'schematic', running: false, f: 0.75,
-            top: partTop(scene, 'far', 0.75), right: '5vw', width: 'clamp(80px, 9vw, 120px)',
-            viewBox: '0 0 190 150', variant: 'schematic'
-        });
-        buildCamPart(mid, {
-            name: 'default-mid-cam', mechanism: 'cam-follower', running: true, f: 0.34,
-            top: partTop(scene, 'mid', 0.34), right: '0vw', width: 'clamp(112px, 13vw, 185px)',
-            viewBox: '0 0 220 290', turns: 1.1, phase: 0
-        });
-        buildBeltPart(mid, {
-            name: 'default-mid-belt', cls: 'machine-part--hide-mobile', mechanism: 'belt-schematic', running: false, f: 0.76,
-            top: partTop(scene, 'mid', 0.76), left: '-2vw', width: 'clamp(132px, 15vw, 220px)',
-            viewBox: '0 0 250 130', turns: 1.3, phase: 0
+            name: 'near-pulley-a', cls: 'machine-part--hide-mobile', mechanism: 'pulley-schematic', running: false,
+            viewBox: '0 0 200 240', top: '79vh', left: '1vw', width: 'clamp(130px, 15vw, 220px)',
+            turns: 1.4, phase: 0
         });
         gearCluster(near, {
-            name: 'default-near-pair', mechanism: 'running-gear-pair', running: true, f: 0.38,
-            top: partTop(scene, 'near', 0.38), left: '-4vw', width: 'clamp(168px, 21vw, 315px)',
-            viewBox: '0 0 260 250',
+            name: 'near-gear-pair-b', mechanism: 'running-gear-pair', running: true,
+            viewBox: '0 0 260 250', top: '90vh', right: '-4vw', width: 'clamp(170px, 21vw, 310px)',
             gears: [
-                { cx: 96, cy: 152, teeth: 26, pitch: 74, depth: 11, spokes: 6, spokePhase: 0.2, spin: 'default-near-big', turns: 1.5 },
-                { cx: 192, cy: 86, teeth: 15, pitch: 42, depth: 9, spokes: 5, spokePhase: 0.4, spin: 'default-near-small', turns: -1.5 * 26 / 15, spinPhase: 14 }
+                { cx: 96, cy: 152, teeth: 24, pitch: 74, depth: 11, spokes: 6, spin: 'near-gear-pair-b-big', turns: -1.35 },
+                { cx: 192, cy: 86, teeth: 14, pitch: 42, depth: 9, spokes: 5, spin: 'near-gear-pair-b-small', turns: 1.35 * 24 / 14, spinPhase: 13 }
             ],
             axis: true
         });
-        buildPistonPart(near, {
-            name: 'default-near-piston', cls: 'machine-part--hide-mobile', mechanism: 'slider-crank-piston', running: true, f: 0.8,
-            top: partTop(scene, 'near', 0.8), right: '-2vw', width: 'clamp(142px, 16vw, 240px)',
-            viewBox: '0 0 240 270', turns: 2.0, phase: 0.1
+        buildCamPart(near, {
+            name: 'near-cam-b', cls: 'machine-part--hide-mobile', mechanism: 'cam-schematic', running: false,
+            viewBox: '0 0 220 290', top: '106vh', left: '-1vw', width: 'clamp(140px, 16vw, 245px)',
+            turns: -1.4, phase: 0.35
         });
-        buildRuler(fore, 'left');
-        buildRuler(fore, 'right');
-        gearCluster(fore, {
-            name: 'default-fore-gear', cls: 'machine-part--hide-mobile', mechanism: 'foreground-gear', running: true, f: 0.5,
-            top: partTop(scene, 'fore', 0.5), right: '-12vw', width: 'clamp(230px, 31vw, 470px)',
-            viewBox: '0 0 360 360',
-            gears: [{ cx: 180, cy: 180, teeth: 34, pitch: 148, depth: 20, spokes: 8, spin: 'default-fore-gear', turns: 0.4 }],
+        buildBeltPart(near, {
+            name: 'near-belt-b', mechanism: 'belt-drive', running: true,
+            viewBox: '0 0 250 130', top: '119vh', right: '-2vw', width: 'clamp(155px, 18vw, 275px)',
+            turns: -1.5, phase: 0.15
+        });
+        buildPistonPart(near, {
+            name: 'near-piston-b', cls: 'machine-part--hide-mobile', mechanism: 'piston-schematic', running: false,
+            viewBox: '0 0 240 270', top: '133vh', left: '0vw', width: 'clamp(140px, 16vw, 240px)',
+            turns: -1.9, phase: 0.4
+        });
+        gearCluster(near, {
+            name: 'near-gear-pair-c', mechanism: 'running-gear-pair', running: true,
+            viewBox: '0 0 260 250', top: '147vh', left: '-3vw', width: 'clamp(165px, 20vw, 300px)',
+            gears: [
+                { cx: 96, cy: 152, teeth: 25, pitch: 74, depth: 11, spokes: 6, spin: 'near-gear-pair-c-big', turns: 1.4 },
+                { cx: 192, cy: 86, teeth: 14, pitch: 42, depth: 9, spokes: 5, spin: 'near-gear-pair-c-small', turns: -1.4 * 25 / 14, spinPhase: 14 }
+            ],
             axis: true
         });
-        buildDraftingPart(fore, {
-            name: 'default-fore-registration', mechanism: 'drafting-crosshair', running: false, f: 0.2,
-            top: partTop(scene, 'fore', 0.2), left: '1.5vw', width: 'clamp(48px, 5vw, 72px)',
-            viewBox: '0 0 160 160', variant: 'crosshair'
+        buildLinkagePart(near, {
+            name: 'near-linkage-b', cls: 'machine-part--hide-mobile', mechanism: 'linkage-arm-idle', running: false,
+            viewBox: '0 0 240 230', top: '161vh', right: '1vw', width: 'clamp(136px, 15vw, 225px)',
+            turns: -1.15, phase: 0.2
+        });
+        gearCluster(near, {
+            name: 'near-gear-single-b', mechanism: 'idle-gear', running: false,
+            viewBox: '0 0 220 220', top: '175vh', left: '2vw', width: 'clamp(136px, 15vw, 225px)',
+            gears: [{ cx: 110, cy: 110, teeth: 20, pitch: 78, depth: 12, spokes: 6, spokePhase: 0.3 }],
+            axis: true
+        });
+        buildBeltPart(near, {
+            name: 'near-belt-c', cls: 'machine-part--hide-mobile', mechanism: 'belt-schematic', running: false,
+            viewBox: '0 0 250 130', top: '187vh', right: '-2vw', width: 'clamp(155px, 18vw, 270px)',
+            turns: 1.45, phase: 0.1
         });
     }
 
-    var SCENE_BUILDERS = {
-        hero: buildHeroScene,
-        about: buildAboutScene,
-        skills: buildSkillsScene,
-        education: buildEducationScene,
-        experience: buildExperienceScene,
-        awards: buildAwardsScene,
-        contact: buildContactScene,
-        default: buildDefaultScene
-    };
-
-    function buildSceneParts(scene) {
-        var builder = SCENE_BUILDERS[scene.id] || SCENE_BUILDERS.default;
-        currentUpdates = scene.updates;
-        builder(scene);
-        currentUpdates = [];
+    function buildFore() {
+        if (!fore) return;
+        buildRuler(fore, 'left');
+        buildRuler(fore, 'right');
+        var cfgs = [
+            { name: 'fore-gear-a', top: '2vh', right: '-12vw', turns: 0.4, running: true },
+            { name: 'fore-gear-b', top: '34vh', left: '-14vw', turns: 0, running: false },
+            { name: 'fore-gear-c', top: '68vh', right: '-11vw', turns: 0, running: false },
+            { name: 'fore-gear-d', top: '100vh', left: '-13vw', turns: -0.36, running: true },
+            { name: 'fore-gear-e', top: '132vh', right: '-12vw', turns: 0, running: false },
+            { name: 'fore-gear-f', top: '164vh', left: '-12vw', turns: 0, running: false }
+        ];
+        cfgs.forEach(function (cfg) {
+            gearCluster(fore, {
+                name: cfg.name, cls: 'machine-part--hide-mobile',
+                mechanism: cfg.running ? 'foreground-gear' : 'foreground-gear-idle',
+                running: cfg.running,
+                viewBox: '0 0 360 360', top: cfg.top, left: cfg.left, right: cfg.right,
+                width: 'clamp(230px, 31vw, 470px)',
+                gears: [{
+                    cx: 180, cy: 180, teeth: 34, pitch: 148, depth: 20,
+                    spokes: 8, spin: cfg.running ? cfg.name : null, turns: cfg.turns
+                }],
+                axis: true
+            });
+        });
+        buildDraftingPart(fore, {
+            name: 'fore-registration-a', mechanism: 'drafting-crosshair', running: false,
+            viewBox: '0 0 160 160', top: '18vh', left: '1.5vw', width: 'clamp(48px, 5vw, 72px)', variant: 'crosshair'
+        });
+        buildDraftingPart(fore, {
+            name: 'fore-registration-b', mechanism: 'drafting-crosshair', running: false,
+            viewBox: '0 0 160 160', top: '118vh', right: '1.5vw', width: 'clamp(48px, 5vw, 72px)', variant: 'crosshair'
+        });
     }
 
-    function createScenes() {
-        var initialAnchors = sections.map(function (section) { return sectionProgressAnchor(section); });
-        if (sections.length) {
-            sections.forEach(function (section, idx) {
-                var id = section.dataset.scene || section.id || ('section-' + (idx + 1));
-                var index = section.dataset.sceneIndex || String(idx + 1).padStart(2, '0');
-                var label = section.dataset.sceneLabel || id;
-                var scene = createScene({
-                    id: id,
-                    index: index,
-                    label: label,
-                    section: section,
-                    isLast: idx === sections.length - 1
-                });
-                scene.pAnchor = initialAnchors[idx];
-                buildSceneParts(scene);
-                scenes.push(scene);
-            });
-        } else {
-            var fallback = createScene({ id: 'default', index: '00', label: 'Page', section: null, isLast: false });
-            fallback.pAnchor = 0.5;
-            buildSceneParts(fallback);
-            scenes.push(fallback);
-        }
+    function setData(el, key, value) {
+        if (el.dataset[key] !== value) el.dataset[key] = value;
+    }
+
+    function buildMachine() {
+        LAYERS.forEach(function (layer) {
+            if (!layer.el) return;
+            layer.el.dataset.parallax = layer.name;
+            layer.el.dataset.rate = String(layer.travel);
+        });
+        buildFar();
+        buildMid();
+        buildNear();
+        buildFore();
         bg.dataset.machine = 'ready';
-        bg.dataset.sceneCount = String(scenes.length);
-        bg.dataset.scenes = scenes.map(function (s) { return s.id; }).join(',');
     }
 
     function measureLayout() {
@@ -1331,62 +1002,50 @@
         viewportHeight = window.innerHeight || 1;
         docHeight = document.documentElement.scrollHeight;
         maxScroll = Math.max(0, docHeight - viewportHeight);
-        for (var i = 0; i < scenes.length; i++) {
-            var scene = scenes[i];
-            if (scene.section) {
-                var rect = scene.section.getBoundingClientRect();
-                scene.top = rect.top + y;
-                scene.height = rect.height;
-                scene.bottom = scene.top + rect.height;
-                var center = scene.top + rect.height / 2;
-                scene.pAnchor = maxScroll > 0 ? clamp((center - viewportHeight / 2) / maxScroll) : 0;
-            } else {
-                scene.top = 0;
-                scene.height = docHeight;
-                scene.bottom = docHeight;
-                scene.pAnchor = 0.5;
-            }
+        sections.forEach(function (section, idx) {
+            var rect = section.getBoundingClientRect();
+            section._top = rect.top + y;
+            section._height = rect.height;
+            section._bottom = section._top + rect.height;
+            section._sceneId = section.dataset.scene || section.id || ('section-' + (idx + 1));
+            section._sceneIndex = section.dataset.sceneIndex || String(idx + 1).padStart(2, '0');
+            section._sceneLabel = section.dataset.sceneLabel || section._sceneId;
+        });
+        for (var i = 0; i < parts.length; i++) {
+            var part = parts[i];
+            part._top = part.offsetTop;
+            part._height = part.offsetHeight;
+            part._measured = true;
         }
     }
 
-    function layoutScenes() {
-        scenes.forEach(function (scene) {
-            var i;
-            var parts = scene.el.querySelectorAll('.machine-part[data-f]');
-            for (i = 0; i < parts.length; i++) {
-                var part = parts[i];
-                var f = parseFloat(part.dataset.f);
-                var layerName = part.dataset.layer;
-                part.style.top = ((f * 100) + (LAYER_TRAVEL[layerName] || 0) * scene.pAnchor).toFixed(1) + 'vh';
-            }
-            var foreParts = scene.fgEl.querySelectorAll('.machine-part[data-f]');
-            for (i = 0; i < foreParts.length; i++) {
-                var forePart = foreParts[i];
-                var foreF = parseFloat(forePart.dataset.f);
-                forePart.style.top = ((foreF * 100) + LAYER_TRAVEL.fore * scene.pAnchor).toFixed(1) + 'vh';
-            }
-        });
-    }
-
-    function setData(el, key, value) {
-        if (el.dataset[key] !== value) el.dataset[key] = value;
-    }
-
     function setLayerTranslate(layer, px) {
-        if (!layer) return;
+        if (!layer || !layer.el) return;
+        layerTranslate[layer.name] = px;
         var value = px.toFixed(2);
         if (layer._translate === value) return;
         layer._translate = value;
-        layer.style.transform = 'translate3d(0, ' + value + 'px, 0)';
+        layer.el.style.transform = 'translate3d(0, ' + value + 'px, 0)';
     }
 
-    function setGlow(el, x, y, keyX, keyY) {
+    function setGlow(el, x, y) {
         if (!el) return;
         var tx = x.toFixed(2), ty = y.toFixed(2);
         if (el._tx === tx && el._ty === ty) return;
         el._tx = tx;
         el._ty = ty;
         el.style.transform = 'translate3d(' + tx + 'px, ' + ty + 'px, 0)';
+    }
+
+    function applyParallax(progress) {
+        var base = -viewportHeight * progress / 100;
+        LAYERS.forEach(function (layer) {
+            if (!layer.el) return;
+            var px = base * layer.travel;
+            setLayerTranslate(layer, px);
+            var key = 'par' + layer.name.charAt(0).toUpperCase() + layer.name.slice(1);
+            bg.dataset[key] = px.toFixed(2);
+        });
     }
 
     function updateGlows(progress) {
@@ -1407,128 +1066,67 @@
         }
     }
 
-    function updateScenes(y) {
-        var vh = viewportHeight;
-        var probe = vh * 0.55;
-        var active = null;
-        var activeDist = Infinity;
-        var visibleScenes = [];
-        scenes.forEach(function (scene) {
-            var visible = true;
-            var topVp = 0;
-            var bottomVp = vh;
-            if (scene.section) {
-                topVp = scene.top - y;
-                bottomVp = scene.bottom - y;
-                visible = bottomVp > 0 && topVp < vh;
-                if (visible) {
-                    if (topVp <= probe + 1 && bottomVp > probe) {
-                        active = scene;
-                        activeDist = 0;
-                    } else if (activeDist > 0) {
-                        var center = (topVp + bottomVp) / 2;
-                        var dist = Math.abs(center - probe);
-                        if (dist < activeDist) {
-                            active = scene;
-                            activeDist = dist;
-                        }
-                    }
+    function updateActive(y) {
+        var next = null;
+        if (sections.length) {
+            if (y >= maxScroll - 0.5) {
+                next = sections[sections.length - 1];
+            } else {
+                var probe = y + viewportHeight * 0.55;
+                next = sections[0];
+                for (var i = 0; i < sections.length; i++) {
+                    if (sections[i]._top <= probe + 0.5) next = sections[i];
                 }
-            } else if (!active) {
-                active = scene;
-                activeDist = 0;
             }
-            scene.visible = visible;
-            if (visible) visibleScenes.push(scene);
-            var topClip = Math.max(0, Math.min(vh, topVp));
-            var bottomClip = Math.max(0, Math.min(vh, vh - bottomVp));
-            var topPx = topClip.toFixed(2) + 'px';
-            var bottomPx = bottomClip.toFixed(2) + 'px';
-            setData(scene.el, 'clipTop', topPx);
-            setData(scene.el, 'clipBottom', bottomPx);
-            setData(scene.el, 'visible', visible ? 'true' : 'false');
-            setData(scene.fgEl, 'clipTop', topPx);
-            setData(scene.fgEl, 'clipBottom', bottomPx);
-            setData(scene.fgEl, 'visible', visible ? 'true' : 'false');
-        });
-        if (!active && scenes.length) active = scenes[scenes.length - 1];
-        if (active !== activeScene) {
-            activeScene = active;
-            scenes.forEach(function (scene) {
-                var on = scene === active;
-                setData(scene.el, 'active', on ? 'true' : 'false');
-                setData(scene.fgEl, 'active', on ? 'true' : 'false');
-                if (scene.section) setData(scene.section, 'sceneActive', on ? 'true' : 'false');
-            });
         }
-        if (active) {
-            setData(bg, 'scene', active.id);
-            setData(bg, 'sceneIndex', active.index);
-            setData(bg, 'sceneLabel', active.label);
-            setData(root, 'scene', active.id);
+        if (!sections.length) {
+            if (root.dataset.scene !== 'default') root.dataset.scene = 'default';
+            setData(bg, 'scene', 'default');
+            setData(foreRoot, 'scene', 'default');
+            setData(bg, 'sceneIndex', '00');
+            setData(bg, 'sceneLabel', 'Page');
+            return;
         }
-        return visibleScenes;
-    }
-
-    function updateSceneParallax(scene, progress) {
-        var base = -viewportHeight * progress / 100;
-        setLayerTranslate(scene.layers.far, base * LAYER_TRAVEL.far);
-        setLayerTranslate(scene.layers.mid, base * LAYER_TRAVEL.mid);
-        setLayerTranslate(scene.layers.near, base * LAYER_TRAVEL.near);
-        setLayerTranslate(scene.foreLayer, base * LAYER_TRAVEL.fore);
-    }
-
-    function updateMachine(scene, progress) {
-        var updates = scene.updates;
-        for (var i = 0; i < updates.length; i++) updates[i](progress);
-    }
-
-    function updateParData(progress) {
-        var base = -viewportHeight * progress / 100;
-        bg.dataset.parFar = (base * LAYER_TRAVEL.far).toFixed(2);
-        bg.dataset.parMid = (base * LAYER_TRAVEL.mid).toFixed(2);
-        bg.dataset.parNear = (base * LAYER_TRAVEL.near).toFixed(2);
-        bg.dataset.parFore = (base * LAYER_TRAVEL.fore).toFixed(2);
-    }
-
-    function clearSceneStaticVars() {
-        scenes.forEach(function (scene) {
-            LAYERS.forEach(function (layer) {
-                scene.el.style.removeProperty('--scene-par-' + layer.name);
-                scene.fgEl.style.removeProperty('--scene-par-' + layer.name);
-            });
+        if (next === activeSection) return;
+        activeSection = next;
+        sections.forEach(function (section) {
+            setData(section, 'sceneActive', section === next ? 'true' : 'false');
         });
+        setData(bg, 'scene', next._sceneId);
+        setData(foreRoot, 'scene', next._sceneId);
+        setData(bg, 'sceneIndex', next._sceneIndex);
+        setData(bg, 'sceneLabel', next._sceneLabel);
+        root.dataset.scene = next._sceneId;
+    }
+
+    function partVisible(part) {
+        if (!part || !part._measured) return true;
+        if (!(part._height > 0)) return false;
+        var ly = layerTranslate[part.dataset.layer] || 0;
+        var top = part._top + ly;
+        return top + part._height > 0 && top < viewportHeight;
+    }
+
+    function updateMachine(progress) {
+        for (var i = 0; i < machineUpdates.length; i++) {
+            var update = machineUpdates[i];
+            if (update.part && !partVisible(update.part)) continue;
+            update.fn(progress);
+        }
     }
 
     function applyStaticFrame() {
         var y = currentScrollY();
         var progress = progressFor(y);
         var staticP = 0.30;
-        updateForeground(progress);
+        applyParallax(staticP);
         updateGlows(staticP);
-        updateParData(staticP);
+        updateMachine(staticP);
+        updateForeground(progress);
+        updateActive(y);
         bg.dataset.bgP = staticP.toFixed(3);
         bg.dataset.scrollProgress = '0.300';
         root.dataset.scrollProgress = progress.toFixed(4);
-        scenes.forEach(function (scene) {
-            var p = scene.pAnchor;
-            var base = -viewportHeight * p / 100;
-            var far = base * LAYER_TRAVEL.far;
-            var mid = base * LAYER_TRAVEL.mid;
-            var near = base * LAYER_TRAVEL.near;
-            var fore = base * LAYER_TRAVEL.fore;
-            setLayerTranslate(scene.layers.far, far);
-            setLayerTranslate(scene.layers.mid, mid);
-            setLayerTranslate(scene.layers.near, near);
-            setLayerTranslate(scene.foreLayer, fore);
-            scene.el.style.setProperty('--scene-par-far', far.toFixed(2) + 'px');
-            scene.el.style.setProperty('--scene-par-mid', mid.toFixed(2) + 'px');
-            scene.el.style.setProperty('--scene-par-near', near.toFixed(2) + 'px');
-            scene.fgEl.style.setProperty('--scene-par-fore', fore.toFixed(2) + 'px');
-            var updates = scene.updates;
-            for (var i = 0; i < updates.length; i++) updates[i](p);
-        });
-        updateScenes(y);
         bg.dataset.bgState = hidden ? 'hidden' : 'static';
     }
 
@@ -1537,21 +1135,19 @@
         if (typeof y !== 'number') y = currentScrollY();
         var progress = progressFor(y);
         updateForeground(progress);
-        bg.dataset.scrollProgress = progress.toFixed(3);
+        updateActive(y);
         root.dataset.scrollProgress = progress.toFixed(4);
         if (reduced) {
-            updateScenes(y);
+            bg.dataset.bgP = '0.300';
+            bg.dataset.scrollProgress = '0.300';
             bg.dataset.bgState = 'static';
             return;
         }
-        var visible = updateScenes(y);
+        applyParallax(progress);
         updateGlows(progress);
-        updateParData(progress);
+        updateMachine(progress);
         bg.dataset.bgP = progress.toFixed(3);
-        for (var i = 0; i < visible.length; i++) {
-            updateSceneParallax(visible[i], progress);
-            updateMachine(visible[i], progress);
-        }
+        bg.dataset.scrollProgress = progress.toFixed(3);
         bg.dataset.bgState = hidden ? 'hidden' : 'running';
     }
 
@@ -1562,7 +1158,6 @@
 
     function refreshLayout() {
         measureLayout();
-        layoutScenes();
         if (reduced) applyStaticFrame();
         else update();
     }
@@ -1574,6 +1169,15 @@
             refreshLayout();
         });
     }
+
+    if (far && mid && near && fore) buildMachine();
+    LAYERS.forEach(function (layer) {
+        if (layer.el) layer.el._translate = '';
+    });
+    measureLayout();
+    root.dataset.motion = reduced ? 'reduced' : 'animated';
+    if (reduced) applyStaticFrame();
+    else update();
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
@@ -1591,8 +1195,8 @@
     if (window.ResizeObserver) {
         var resizeObserver = new ResizeObserver(onResize);
         if (document.body) resizeObserver.observe(document.body);
-        scenes.forEach(function (scene) {
-            if (scene.section) resizeObserver.observe(scene.section);
+        sections.forEach(function (section) {
+            resizeObserver.observe(section);
         });
     }
     if (document.fonts && document.fonts.ready) {
@@ -1603,27 +1207,13 @@
         reduced = motionQuery.matches;
         root.dataset.motion = reduced ? 'reduced' : 'animated';
         if (reduced) {
-            clearSceneStaticVars();
             applyStaticFrame();
         } else {
-            clearSceneStaticVars();
             update();
         }
     }
     if (motionQuery) {
         if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
         else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
-    }
-
-    createScenes();
-    measureLayout();
-    layoutScenes();
-    root.dataset.motion = reduced ? 'reduced' : 'animated';
-    updateForeground(progressFor(currentScrollY()));
-    if (reduced) {
-        applyStaticFrame();
-    } else {
-        update();
-        updateForeground(progressFor(currentScrollY()));
     }
 })();

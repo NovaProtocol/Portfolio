@@ -117,47 +117,45 @@ clearing does not shift the code box.
 ## Scroll Backdrop and Progress Marks
 
 `static/js/scroll-background.js` is loaded on every page through `base.html`.
-It reads scroll position from a passive listener, caches section geometry on
-load, resize, font load and ResizeObserver, and writes transforms directly to
-the two `.scroll-bg` glows, the layers of scenes intersecting the viewport and
+It reads scroll position from a passive listener, caches section geometry and
+part bounds on load, resize, font load and ResizeObserver, and writes transforms
+directly to the two `.scroll-bg` glows, the four `.machine-layer` elements and
 the foreground progress bar and rail dot. There are no per-frame
-`getBoundingClientRect` calls or root custom property writes. On the home page
-the script inserts a zero-height sticky `.scene-layer` into each
-`.scroll-section` and mounts that section's `.backdrop-scene` and `.fore-scene`
-inside it; section `overflow: clip` clips both scenes natively at the section
-box, and the separator block paints above them. Pages without `.scroll-section`
-get a single `default` scene mounted in the fixed `#scroll-bg` and `#scroll-fore`
-hosts. Each scene has its own far, mid, near and foreground `.machine-layer`
-with inline SVG mechanical art and a far-layer `.machine-grid` blueprint grid:
-gears, cams, springs, slider-crank pistons, linkage arms, belts, pulley blocks,
-drafting marks, schematics, circuit traces and rosettes. Running mechanisms
-move with scroll progress while idle parts stay locked, and only visible scenes
-update. Closed parts render an opaque theme-matched `.m-body` fill before their
-stroke lines, so overlapping parts occlude each other instead of stacking ghost
-linework. A theme-surface scrim dims the backdrop across the 5%-95% content
-column while leaving the outer edges transparent, drawn by
-`.scene-layer .backdrop-scene::after` on home scenes and `.scroll-bg::after`
-for the fixed fallback host, and the foreground overlay keeps its edge-only
-mask (clear from 4.5% to 95.5%) and unfilled silhouettes. The four layers travel
-14vh, 34vh, 62vh and 100vh over a full scroll, so they slide relative to one
-another. Per-layer ink alpha and the mobile reductions live in
-`static/src/input.css` next to the scrim gradient.
+`getBoundingClientRect` calls, root custom property writes or requestAnimationFrame
+delay. `_shell/base.html` provides one continuous backdrop and foreground host:
+`#scroll-bg` contains the two soft radial glows plus the fixed far, mid and
+near `.machine-layer` elements, and `#scroll-fore` contains the fixed foreground
+`.machine-layer`. The same four layer elements stay in place across every
+section; the page does not create per-section scenes or clip sections. The
+layers carry inline SVG mechanical art and a far-layer `.machine-grid`
+blueprint grid: gears, cams, springs, slider-crank pistons, linkage arms, belts,
+pulley blocks, drafting marks, schematics and rulers. Running mechanisms move
+with scroll progress while idle parts stay locked, and only parts whose cached
+bounds intersect the viewport update. Closed parts render an opaque
+surface-variant and accent mix `.m-body` fill before their stroke lines, so
+overlapping parts occlude each other instead of stacking ghost linework. A
+theme-surface scrim dims the backdrop across the 5%-95% content column while
+leaving the outer edges transparent, drawn by `.scroll-bg::after`, and the
+foreground overlay keeps its edge-only mask (clear from 4.5% to 95.5%) and
+unfilled silhouettes. The four layers travel 14vh, 34vh, 62vh and 100vh over a
+full scroll, so they slide relative to one another. Per-layer ink alpha and the
+mobile reductions live in `static/src/input.css` next to the scrim gradient.
 
 Each home section declares `data-scene`, `data-scene-index` and
 `data-scene-label` (`hero`, `about`, `skills`, `education`, `experience`,
-`awards`, `contact`). Scene accents mix the `--ui-*` tokens: hero primary,
-about info, skills warning, education info/error violet, experience success,
-awards warning/error orange and contact primary/info cyan. Skills composes
-gears with circuit chip and trace art; education uses protractors; awards uses
-rosettes; about, experience and contact vary their mechanism clusters, layout,
-direction and density. Every scene's layer parts are placed around that
-section's scroll anchor, so the same composition works statically and in
-motion. Scene ownership and clipping are CSS native: the sticky `.scene-layer`
-pins the viewport frame while the section is in view and the section's
-`overflow: clip` bounds both scenes, so nothing can paint across a separator
-even during a jump. `#scroll-bg[data-scene]` names the section crossing the 55%
-viewport line, and the separator at a section top is the boundary between the
-previous scene and the next.
+`awards`, `contact`). The script picks the active section from cached section
+and separator tops against a 55% viewport probe, with the last section forced
+active at the page end, and writes that scene id to `data-scene` on the root,
+`#scroll-bg` and `#scroll-fore`. Accents mix the `--ui-*` tokens: hero primary
+mint,
+about info blue, skills warning amber, education info/error violet, experience
+success green, awards warning/error orange and contact primary/info cyan. The
+same backdrop ink, `.m-body` fills and glows use `--scene-accent` and
+`--scene-accent-2`, so crossing a separator recolors the continuous layers
+instead of replacing them. `@property` registers both tokens as colours and a
+`.scroll-bg` / `.scroll-fore` transition cross-fades them over 420ms for a
+smooth boundary; the transition is disabled under reduced motion. Pages without
+`.scroll-section` stay on the `default` scene accent.
 
 The home template gives each bordered section a `.section-separator` solid
 filled block: a full-width accent band (`clamp(3rem, 4.5vw, 3.75rem)` tall)
@@ -165,19 +163,20 @@ with the index mark and label inside the block. The fill mixes `--scene-accent`
 with the theme surface (82% accent over the dark surface with near-black ink;
 72% accent over `--ui-on-surface` in light theme with white ink, at or above
 4.5:1 contrast). Markup carries `data-separator`, `data-separator-index` and
-`data-separator-label`; the hero has no separator. Scene ink and body fills use
-`--scene-accent` / `--scene-accent-2` with the same alpha and opaque-fill rules
-as before. Tech chips (`.tag`) and status tags (`.tag--operational`,
-`.tag--in-progress`, `.tag--halted`) use an opaque theme surface and border;
-light-theme status tags use darker ink for 4.5:1 contrast.
+`data-separator-label`; the hero has no separator. Backdrop ink and body fills
+use `--scene-accent` / `--scene-accent-2` with the same alpha and opaque-fill
+rules as before, and the two glows use those tokens as well. Tech chips
+(`.tag`) and status tags (`.tag--operational`, `.tag--in-progress`,
+`.tag--halted`) use an opaque theme surface and border; light-theme status tags
+use darker ink for 4.5:1 contrast.
 
-Under `prefers-reduced-motion: reduce`, each scene renders a static frame at
-its own section anchor with distinct per-scene `--scene-par-*` layer offsets,
-direct layer transforms and no scroll-driven rotation, so every section still
-shows its own scene; scrolling updates the active scene metadata and progress
-marks. Scroll updates stop while the document is hidden. `_shell/base.html`
-provides `.scroll-progress`, `.scroll-rail`, `.scroll-bg` and `.scroll-fore`;
-styles live in `static/src/input.css`.
+Under `prefers-reduced-motion: reduce`, the single backdrop renders a static
+frame at progress 0.30 with direct layer transforms and no scroll-driven
+rotation or glow movement; the accent still switches at separator boundaries
+with the CSS transition disabled. Scrolling updates the active section metadata
+and progress marks. Scroll updates stop while the document is hidden.
+`_shell/base.html` provides `.scroll-progress`, `.scroll-rail`, `.scroll-bg`
+and `.scroll-fore`; styles live in `static/src/input.css`.
 
 `static/src/input.css` also themes native scrollbars. `color-scheme` follows
 `data-theme`, WebKit scrollbars use a 10px transparent track and rounded
