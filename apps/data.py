@@ -62,9 +62,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://mower.projectnova.download/",
         "github": "https://github.com/NovaProtocol/MowerPanel",
         "image": "assets/images/projects/lawn-mower-control-panel.jpg",
-        "image_alt": "Automated Lawn Mower control panel showing the dock position map, battery state and station summary",
+        "image_alt": "Automated Lawn Mower Docking Station in light theme showing the dock position map, pack state of charge, array output and station summary",
         "image_dark": "assets/images/projects/lawn-mower-control-panel-dark.jpg",
-        "image_dark_alt": "Automated Lawn Mower control panel in dark theme showing the dock position map, battery state and station summary",
+        "image_dark_alt": "Automated Lawn Mower Docking Station in dark theme showing the dock position map, pack state of charge, array output and station summary",
         "links": [],
         "buttons": [],
     },
@@ -100,9 +100,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://gatekeeper.projectnova.download/",
         "github": "https://github.com/NovaProtocol/GateKeeper",
         "image": "assets/images/projects/gatekeeper.jpg",
-        "image_alt": "GateKeeper access gate showing the unauthenticated status page",
+        "image_alt": "GateKeeper management dashboard showing route, rule group and access code metrics with recent traffic and top pages",
         "image_dark": "assets/images/projects/gatekeeper-dark.jpg",
-        "image_dark_alt": "GateKeeper access gate in dark theme showing the unauthenticated status page",
+        "image_dark_alt": "GateKeeper management dashboard in dark theme showing route, rule group and access code metrics with recent traffic and top pages",
         "links": [
             {
                 "name": "Documentation",
@@ -140,9 +140,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://portfolio.projectnova.download/",
         "github": "https://github.com/NovaProtocol/Portfolio",
         "image": "assets/images/projects/portfolio.jpg",
-        "image_alt": "Portfolio home page with the introduction and code editor preview",
+        "image_alt": "Portfolio home page in light theme with the introduction, a terminal code demo, the illustrated mascot and a Talk to this guy chat button",
         "image_dark": "assets/images/projects/portfolio-dark.jpg",
-        "image_dark_alt": "Portfolio home page in dark theme with the introduction and code editor preview",
+        "image_dark_alt": "Portfolio home page in dark theme with the introduction, a Dockerfile code demo, the illustrated mascot and a Talk to this guy chat button",
         "links": [
             {
                 "name": "Documentation",
@@ -201,9 +201,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://water-billing-system.projectnova.download/",
         "github": "https://github.com/NovaProtocol/WaterBillingSystem",
         "image": "assets/images/water-billing-system/water-billing-system-preview.png",
-        "image_alt": "Water Billing System landing page with the Cotta Realty headline and billing office sign-in",
+        "image_alt": "Water Billing System customer portal showing customer number 1 Domingo Gonzales, account details, meter readings and a Bill Summary with total due 767.50 and a Pay Online button",
         "image_dark": "assets/images/water-billing-system/water-billing-system-preview-dark.jpg",
-        "image_dark_alt": "Water Billing System landing page in a dark palette with the Cotta Realty headline and call to action",
+        "image_dark_alt": "Water Billing System staff Manage Customers page with the customer table, balances, active status and edit and deactivate actions",
         "links": [
             {
                 "name": "Staff Site",
@@ -280,9 +280,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://melereview.projectnova.download/",
         "github": "https://github.com/NovaProtocol/MELEReviewSite",
         "image": "assets/images/projects/mle-review.jpg",
-        "image_alt": "MELE Review question bank page with subject filters and the sign-in panel",
+        "image_alt": "MELE Review workspace showing a seeded algebra question with multiple choice answers and a solution editor",
         "image_dark": "assets/images/projects/mle-review-dark.jpg",
-        "image_dark_alt": "MELE Review question bank page in dark theme with subject filters and the sign-in panel",
+        "image_dark_alt": "MELE Review workspace in dark theme showing a seeded algebra question with multiple choice answers and a solution editor",
         "links": [
             {
                 "name": "Documentation",
@@ -323,9 +323,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://practiceforge.projectnova.download/",
         "github": "https://github.com/NovaProtocol/PracticeForge",
         "image": "assets/images/projects/practiceforge.jpg",
-        "image_alt": "PracticeForge problems page with completion, topic and difficulty filters",
+        "image_alt": "PracticeForge problem A. Bear and Prime 100 in light theme with the rendered problem statement and a Python solution editor",
         "image_dark": "assets/images/projects/practiceforge-dark.jpg",
-        "image_dark_alt": "PracticeForge problems page in dark theme with completion, topic and difficulty filters",
+        "image_dark_alt": "PracticeForge problem A. Bear and Prime 100 in dark theme with the rendered problem statement and a Python solution editor",
         "links": [
             {
                 "name": "Documentation",
@@ -370,9 +370,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://github.projectnova.download/test",
         "github": "https://github.com/NovaProtocol/NovaProtocol",
         "image": "assets/images/projects/novaprotocol.jpg",
-        "image_alt": "NovaProtocol public asset page with the SVG endpoint cards",
+        "image_alt": "NovaProtocol live profile assets page showing the rendered NOVA ASCII name badge, skills summary and console terminal SVG panels",
         "image_dark": "assets/images/projects/novaprotocol-dark.jpg",
-        "image_dark_alt": "NovaProtocol public asset page in dark theme with the SVG endpoint cards",
+        "image_dark_alt": "NovaProtocol live profile assets page scrolled to the rendered skills project list and console status SVG panels",
         "links": [
             {
                 "name": "Documentation",
@@ -426,9 +426,9 @@ PROJECTS: dict[str, dict] = {
         "url": "https://homelab.projectnova.download/",
         "github": "https://github.com/NovaProtocol/ServerDashboard",
         "image": "assets/images/projects/host-dashboard.jpg",
-        "image_alt": "Homelab host overview dashboard with processor, memory, GPU, network and temperature cards",
+        "image_alt": "Homelab host overview dashboard in light theme with live processor, memory, GPU and network telemetry cards, processor core bars, network throughput and temperature charts",
         "image_dark": "assets/images/projects/host-dashboard-dark.jpg",
-        "image_dark_alt": "Homelab host overview dashboard in dark theme with processor, memory, GPU, network and temperature cards",
+        "image_dark_alt": "Homelab host overview dashboard in dark theme with live processor, memory, GPU and network telemetry cards, processor core bars, network throughput and temperature charts",
         "links": [],
         "buttons": [],
     },
@@ -463,9 +463,9 @@ PROJECTS: dict[str, dict] = {
         "status": "operational",
         "github": "https://github.com/NovaProtocol/factorio-manager",
         "image": "assets/images/factorio-server/fleet-status.png",
-        "image_alt": "Factorio Multi Server manager showing the fleet, profile and server list",
+        "image_alt": "Factorio Multi Server manager showing the autosave45 profile status and seven running fleet servers",
         "image_dark": "assets/images/factorio-server/fleet-status-dark.jpg",
-        "image_dark_alt": "Factorio Multi Server manager in a dark palette showing the fleet, profile and server list",
+        "image_dark_alt": "Factorio Multi Server manager showing the runtime planets view with fleet server state and memory use",
         "links": [
             {
                 "name": "Documentation",
@@ -537,10 +537,10 @@ PROJECTS: dict[str, dict] = {
         ),
         "url": "https://snake.projectnova.download/",
         "github": "https://github.com/NovaProtocol/snake",
-        "image": "assets/images/projects/snake.jpg",
-        "image_alt": "AI Snake matches page with model selectors, the live board and match history",
-        "image_dark": "assets/images/projects/snake-dark.jpg",
-        "image_dark_alt": "AI Snake matches page in dark theme with model selectors, the live board and match history",
+        "image": "assets/images/projects/snake.gif",
+        "image_alt": "The Snake landing page with a trained neural network playing live on a gridded board, model SEED-EXTRAS-FOCUS, its ticks-per-block score, and the current episode shown beside it",
+        "image_dark": "assets/images/projects/snake-dark.gif",
+        "image_dark_alt": "The Snake landing page showing a later live episode of the model SEED-EXTRAS-FOCUS playing on the board, with its evaluation score and episode counter beside it",
         "links": [
             {
                 "name": "Documentation",

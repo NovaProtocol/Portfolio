@@ -96,9 +96,11 @@ no public Pages site.
 `projects/_card.html` for each project. Every card starts with a full-width
 16:10 preview banner holding two images: `image` with `image_alt` and
 `image_dark` with `image_dark_alt`. Both are 960x600 with `object-fit: cover`,
-`loading="lazy"` and `decoding="async"`. CSS shows the light image by default
-and the dark image under `html[data-theme="dark"]`, so only one is visible at a
-time and no script switches images. The chip script toggles cards using the
+`loading="lazy"` and `decoding="async"`. Previews are JPEG or PNG, or an animated
+GIF where motion shows the project better; the file extension must match the
+format. CSS shows the light image by default and the dark image under
+`html[data-theme="dark"]`, so only one is visible at a time and no script
+switches images. The chip script toggles cards using the
 `data-categories` attribute and sets `aria-pressed`. A card is hidden on initial
 render when none of its categories is in the default active set
 (`mechanical-engineering`, `software-engineering`).
@@ -120,8 +122,8 @@ indicator's `title` and `aria-label` to the state, HTTP status and check time.
 1. Add an entry to `PROJECTS` in `apps/data.py`.
 2. Add the slug to `PROJECT_PRIORITY` when it needs a specific position.
 3. Put light and dark 960x600 (16:10) preview images at
-   `static/assets/images/projects/<slug>.jpg` and
-   `static/assets/images/projects/<slug>-dark.jpg`, then set `image`,
+   `static/assets/images/projects/<slug>.<ext>` and
+   `static/assets/images/projects/<slug>-dark.<ext>`, then set `image`,
    `image_alt`, `image_dark` and `image_dark_alt`. Every active project card
    requires all four.
 4. Check `/projects/` and `/projects/info/<slug>/` in both light and dark themes,
