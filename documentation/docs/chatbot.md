@@ -15,7 +15,7 @@ prompt. The server prepends the system prompt and calls the provider.
 | `CHATBOT_API_URL` | To enable chat | empty | Base URL of the OpenAI-compatible API, for example `http://main-server.local/v1`. `/chat/completions` is appended unless the URL already ends with it. Must be `http` or `https`. |
 | `CHATBOT_API_KEY` | To enable chat | empty | Bearer token for the provider. |
 | `CHATBOT_MODEL` | No | `default` | Model id sent to the provider. |
-| `CHATBOT_SYSTEM_PROMPT` | No | built-in prompt in `apps/config.py` | Server-side system prompt prepended to every request. Set it in the shell and restart to change it. |
+| `CHATBOT_SYSTEM_PROMPT` | No | built-in prompt in `apps/config.py` with Nova's project and skill overview | Server-side system prompt prepended to every request. Set it in the shell and restart to change it. |
 
 Chat is configured only when `CHATBOT_API_URL` and `CHATBOT_API_KEY` are both
 non-empty and the URL has an `http` or `https` scheme. An empty or invalid URL,
@@ -121,10 +121,19 @@ const response = await fetch("/api/chat", {
 const data = await response.json().catch(() => null);
 ```
 
-To detect the unconfigured state, treat HTTP `503` or
-`data?.error?.code === "CHATBOT_UNAVAILABLE"` as disabled and hide the widget.
-Any POST to `/api/chat` answers 503 when unconfigured, including a probe with
-`{"messages":[]}`; when configured, that probe answers 400 `INVALID_REQUEST`
-without calling the provider. The server configuration is never placed in the
-HTML or static files, and `connect-src 'self'` in the CSP already permits the
-same-origin fetch.
+The home page hero uses this route through `static/js/mage-chat.js`. The
+browser keeps at most 12 turns (24 messages) of history and sends that array as
+`messages`; assistant replies are rendered as safe Markdown (bold, italic,
+inline/fenced code, lists, headings, blockquotes, pipe tables, horizontal
+rules and sanitized links) by building DOM text nodes and elements, never by
+assigning HTML, so raw HTML stays visible text except `<br>` line breaks. The panel header matches the
+code box header, and the thread and composer use the messenger-style bubbles
+and controls described in [Static and Template Contract](templates-static.md). Treat HTTP `503` or `404` as
+unavailable: keep the chat panel open, disable its input and send button, and
+show the note pointing to the contact links. Other request or malformed-reply
+failures restore the message and show a retry note. Any POST to `/api/chat`
+answers 503 when unconfigured, including a probe with `{"messages":[]}`; when
+configured, that probe answers 400 `INVALID_REQUEST` without calling the
+provider. The server configuration is never placed in the HTML or static
+files, and `connect-src 'self'` in the CSP already permits the same-origin
+fetch.

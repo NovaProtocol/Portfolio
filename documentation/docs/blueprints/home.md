@@ -26,16 +26,86 @@ shell. It renders the introduction, tech tag groups, education and experience
 sections, and the contact section. Tech tags use `tech_tag()` and the link table
 in `apps/tags.py`.
 
-The home page loads the local highlight.js copy and the demo scripts in
-`static/js/code-demo/` to animate the code window. The code and terminal panes
-have fixed heights so typing does not shift the hero. The code pane shows 20
-lines at a time: when a new line would overflow, it drops the top line and
-advances the line-number gutter (rolling within the 20-line window). The
-terminal output pane keeps the latest 5 output lines (trimming until they fit
-the 120px pane) so new output drops the top line instead of hiding below a
-scrollbar. Under `prefers-reduced-motion: reduce`, the first demo completes
-instantly and stays on screen instead of looping. There are no external script
-or stylesheet requests.
+The home page keeps the original hero code window markup and loads the local
+highlight.js copy and the demo scripts in `static/js/code-demo/` unchanged. The
+code pane shows 20 lines at a time: when a new line would overflow, it drops
+the top line and advances the line-number gutter (rolling within the 20-line
+window). The terminal output pane keeps at most the latest 5 output lines,
+dropping the top line as new ones arrive, and is locked to the height of five
+lines (`calc(5 * 0.78rem * 1.5 + 1.5rem + 1px)`) so output appearing, rolling or
+clearing does not shift the code box. Under `prefers-reduced-motion: reduce`, the first demo completes instantly and stays on screen instead of
+looping. There are no external script or stylesheet requests.
+
+## Hero Nova character and chat
+
+The hero right column restores the original `#code-window` inside
+`#hero-stage`. A chibi Nova character SVG (`#mage-hero`, viewBox
+`0 0 220 240`) is absolutely positioned so he sits semi outside the
+bottom-right corner of that box and in front of it: the stage isolates its
+stacking context, the scene uses `z-index: 5` (above the code window and the
+chat panel at `z-index: 3`) and the arrow uses `z-index: 6`. Negative
+`right`/`bottom` offsets leave roughly half of Nova outside the box while the
+rest overlaps its bottom-right corner, fully visible (never clipped), and he
+remains in the exact same page location in both states. On screens at least
+421px wide, the chat form and note reserve `5.5rem` of right padding so the
+front character never covers the input or Send button. The character carries
+three `data-s` states:
+
+- `typing` (default): head nod, alternating hand taps, keyboard flashes and
+  blinking eyes, with the calm brows and smile.
+- `annoyed`: crossed arms, pout, mad brows and a throbbing anger vein while he
+  sighs and looks sideways.
+- `talking`: raised ranting arms, yapping mouth, head shake and a `#@!%` bubble
+  while the vein keeps throbbing, used while a chat answer is in flight.
+
+While the chat is open the `Talk to this guy` button changes its own label to
+"Nvm, get back to work" (`#talk-to-this-guy-label`, `aria-expanded="true"`).
+Clicking that button again, or clicking Nova himself, dismisses the chat,
+restores the button label to "Talk to this guy", sets `aria-expanded="false"`
+and returns Nova to the `typing` state; this works both before and during a
+chat (a pending reply landing after dismissal keeps him typing). The button
+reserves the longer label's width so switching labels never wraps the action
+row or shifts the box.
+
+The `Talk to this guy` button sits beside `Contact me` in the hero action row.
+An inline SVG arrow is a hand-drawn, red-swoosh-shaped pen stroke from the
+button to Nova: on desktop it leaves the button with a small upward hump, drops
+outside the box's left edge, sweeps in a deep belly under the box and rises to
+point at Nova's side; when stacked it curves over the box, slides outside its
+right edge and bends left into Nova. `drawArrow()` samples the base cubics,
+adds a deterministic hand wobble and joins the points with cubic segments, then
+draws a custom two-stroke sketch arrowhead. The arrow group carries an SVG
+`feTurbulence` + `feDisplacementMap` rough filter for ink-like irregularity.
+It never crosses the box interior and stays visible while chatting.
+
+Clicking `Talk to this guy` (which relabels itself to "Nvm, get back to work"
+while open) replaces the box content with the chat panel
+`#mage-chat-panel` at the exact same position and size as the original code
+box: `#hero-stage` leaves the v1 code window in normal flow with its native
+height, the panel is absolutely inset in it, and the script locks the stage to
+the box's current height on open while `#code-window` stays in layout as
+`visibility: hidden`, so the panel matches the box and never resizes. Nova
+stays visible in the same location around the panel's bottom-right corner and
+switches to annoyed whenever he is not answering (on open, after a reply and on
+errors); each send switches him to talking while `POST /api/chat` is in flight
+and back to annoyed when the answer lands. The panel header copies the code box
+header exactly: same padding, bottom border, red/yellow/green traffic-light dots
+and JetBrains Mono filename; on open `#mage-chat-title` copies the current
+`#file-name` so the two headers stay identical. Below it the panel is a
+messenger-style thread with right-aligned primary pill bubbles for you,
+left-aligned surface pills for Nova, a rounded empty-state pill, a pill
+composer input and a circular paper-plane send button; the status live region
+is visually hidden. Replies are rendered as safe Markdown built from DOM text
+nodes and elements (`strong`, `em`, `code`, `pre`, `ul`/`ol` lists, headings,
+blockquotes, pipe tables, horizontal rules and http/https/mailto links opened with
+`noopener noreferrer`), never by assigning HTML; raw HTML in a reply stays
+visible text except `<br>` tags, which become line breaks. Browser
+history is bounded to 12 turns
+(24 messages), and HTTP 503 or 404 keeps the panel open in the unavailable
+state with a note pointing to the contact links. Under
+`prefers-reduced-motion: reduce`, character animations and transitions are
+disabled. Below the `lg` breakpoint the stage stacks under the intro with the
+same box geometry and no horizontal overflow.
 
 ## Motion and background
 
@@ -95,14 +165,14 @@ foreground scroll feedback:
   theme-success/warning/error tokens with darker light-theme ink.
 - Native scrollbars follow the active theme: `color-scheme` matches the theme,
   the page and the hero terminal pane get a thin primary-coloured thumb over a
-  transparent track, and the fixed terminal pane keeps its 120px height while
-  its rolling output window keeps the latest lines in view without scrolling.
-- The hero code window stays a dark terminal in both themes: `#code-window`
-  scopes dark panel tokens (`--code-bg`, `--code-terminal-bg`, `--border`,
-  `--text-secondary`, `--accent`) so the inline demo output colours and the
-  highlight.js palette stay readable, the terminal pane uses the explicit
-  `#0b0f17` surface instead of a flat grey, and `#code-window` token colours
-  keep every syntax colour at 4.5:1 or higher against `#0d1117`.
+  transparent track, and the terminal pane's rolling output window keeps the
+  latest lines in view without scrolling.
+- The hero code window uses the original template styling and shared theme
+  tokens (`--bg-secondary`, `--border`, `--text-secondary`, `--accent`) with
+  the local highlight.js `atom-one-dark` stylesheet and the inline transparent
+  `.hljs` reset; there is no separate `#code-window` token override in
+  `static/src/input.css`. The terminal pane keeps its inline translucent dark
+  surface from the template.
 
 ## Health and Caddy
 

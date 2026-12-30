@@ -47,13 +47,14 @@ Templates refer to files with `url_for('static', filename='...')`. The
 | --- | --- |
 | `static/css/tailwind.css` | Compiled Tailwind CSS |
 | `static/src/input.css` | Tailwind input and app tokens |
+| `static/css/mage-chat.css` | Hero Nova character, arrow and chat panel styles |
 | `static/vendor/design/` | Local flat dark design kit and shared components |
 | `static/vendor/fonts/` | Inter and JetBrains Mono CSS and font files |
 | `static/vendor/font-awesome/6.7.2/` | Font Awesome CSS and webfonts |
 | `static/vendor/highlight/11.11.1/` | highlight.js script and theme |
 | `static/vendor/animejs/5.1.0/` | Vendored anime.js 5.1.0 bundle and license |
 | `static/vendor/theme.js` | Theme toggle script |
-| `static/js/` | Contact, error, project status, scroll background and code-demo scripts |
+| `static/js/` | Contact, error, project status, scroll background, mage chat and code-demo scripts |
 | `static/assets/images/` | Project card previews and resume images |
 
 All of these files are served from the same origin. Templates do not load
@@ -78,7 +79,7 @@ npm run build
 
 This runs `tailwindcss -i ./static/src/input.css -o ./static/css/tailwind.css
 --minify`. The compiled file is committed so the Docker image does not need
-Node.js. `base.html` requests `/static/css/tailwind.css?v=10`; bump the query
+Node.js. `base.html` requests `/static/css/tailwind.css?v=12`; bump the query
 string after rebuilding so browsers fetch the new file.
 
 ## Tags
@@ -102,13 +103,16 @@ the `tech_tag` template global in `apps/templating.py`.
 
 `static/js/code-demo/engine.js` types and highlights code, `registrar.js`
 collects demos, and `demos.js` runs them in sequence. Each file in
-`static/js/code-demo/demos/` registers one demo. The home template loads the
-local highlight.js script before these files. `engine.js` supports an instant
-mode used by `demos.js` when `prefers-reduced-motion: reduce` is set; the first
-demo finishes immediately and does not loop. The code pane keeps a rolling
-20-line window with matching line numbers, and the terminal output pane keeps
-the latest output lines that fit in its 120px height (at most 5), dropping the
-top line as new ones arrive.
+`static/js/code-demo/demos/` registers one demo. The home template loads these
+original scripts and the local highlight.js stylesheet/script unchanged in the
+hero code window. `engine.js` supports an instant mode used by `demos.js` when
+`prefers-reduced-motion: reduce` is set; the first demo finishes immediately
+and does not loop. The code pane keeps a rolling 20-line window with matching
+line numbers, and the terminal output pane keeps at most the latest 5 output
+lines, dropping the top line as new ones arrive. `static/src/input.css` locks
+`#terminal-output` to the height of five lines
+(`calc(5 * 0.78rem * 1.5 + 1.5rem + 1px)`), so output appearing, rolling or
+clearing does not shift the code box.
 
 ## Scroll Backdrop and Progress Marks
 
@@ -149,16 +153,85 @@ in-page scroller; the resume iframe documents clip overflow and the project
 preview iframes load remote pages whose own scrollbars are outside the site
 stylesheet.
 
-## Hero Code Window Theme
+## Hero Code Window
 
-The hero code window uses a theme-independent dark terminal surface in both
-themes. `static/src/input.css` scopes dark panel tokens on `#code-window`
-(`--code-bg: #0d1117`, `--code-terminal-bg: #0b0f17`, border/text/accent
-tokens, and `color-scheme: dark`), and overrides the highlight.js token
-colours with an accessible light-on-dark palette so every syntax colour meets
-at least 4.5:1 against the code surface. This keeps the inline
-`var(--accent)` / `var(--text-secondary)` demo output lines readable when the
-site is in light theme.
+The hero code window uses the original v1 inline styles from the home template
+with the shared theme tokens (`--bg-secondary`, `--border`,
+`--text-secondary`, `--accent`), the local highlight.js
+`atom-one-dark.min.css` stylesheet and the inline transparent `.hljs` reset.
+`static/src/input.css` does not override `#code-window` tokens or the
+highlight palette; the terminal pane keeps its inline translucent dark surface.
+
+## Hero Nova Character and Chat Panel
+
+`static/css/mage-chat.css` and `static/js/mage-chat.js` add the chibi Nova
+character sitting semi outside the bottom-right corner of the original
+`#code-window` inside `#hero-stage`, in front of the box. The SVG is inline once in the template as
+`#mage-hero` (viewBox `0 0 220 240`, `.nova` root); `mage-chat.js` switches
+`data-s` between `typing`, `annoyed` and `talking`. Typing animates the head nod, alternating hand taps, keyboard
+flashes and eye blinks; annoyed shows crossed arms, pout, mad brows and the
+anger vein; talking shows ranting arms, yap, head shake and the `#@!%` bubble.
+Clicking the character dismisses an open chat, restores the talk button label
+and switches him to `typing`; it works while idle or chatting, and a reply
+landing after dismissal keeps him typing. The Nova keyframes
+are prefixed `nova-` so they do not collide with the code box's `blink` cursor
+keyframe. There is no chat-header avatar; all Nova animations and transitions
+are disabled under `prefers-reduced-motion: reduce`.
+
+The stage sets `isolation: isolate`; `.mage-scene` uses `z-index: 5` and the
+arrow `z-index: 6`, above the code box and the chat panel (`z-index: 3`). Offset
+negative `right`/`bottom` values leave Nova semi outside the bottom-right
+corner with the rest overlapping the box edge, fully visible in front; the
+scene is never hidden in the chat state, so Nova stays in the exact same page
+position while chatting. On screens at least 421px wide the chat form and note
+reserve `5.5rem` right padding so the front character does not cover the input
+or send button. He stays clickable while chatting (clicking him closes the
+panel, restores the talk button label and returns to typing). He is typing on the page
+before chat, annoyed whenever the chat is open and not answering, talking while
+a reply is in flight, and annoyed again when the reply or error lands (or
+typing if the chat was dismissed meanwhile).
+
+The `#mage-chat-panel` header reuses the exact code box header markup and inline
+styles: same padding, bottom border, 10px traffic-light dots and JetBrains Mono
+filename, with `#mage-chat-title` copying `#file-name` whenever chat opens.
+The body below is messenger style: `.mage-msg--user` bubbles align right in
+`--ui-primary` with `--ui-on-primary` text, `.mage-msg--assistant` bubbles align
+left in `--ui-surface-variant`, corners use a rounded pill radius with a 5px
+tail corner, `.mage-chat__input` is a pill composer and `.mage-chat__send` is a
+40px circular paper-plane button with a visually hidden label. The live status
+line `#mage-chat-status` is visually hidden.
+
+The `Talk to this guy` button (`#talk-to-this-guy`, label in
+`#talk-to-this-guy-label`) sits beside `Contact me` in the hero action row,
+with an inline SVG arrow drawn from the button toward the character. Opening
+chat changes the button label to "Nvm, get back to work" and sets
+`aria-expanded="true"`; clicking the button again or clicking Nova closes the
+panel, restores "Talk to this guy" and `aria-expanded="false"`, and returns
+Nova to typing. `.hero-talk-btn` reserves `min-width: 14rem`
+(`10.25rem` at 420px and below) so both labels fit without wrapping the action
+row or shifting the box on open. `drawArrow()` measures the button, box and character rects and
+builds a hand-drawn curved path outside the box: on desktop a small upward hump
+from the button, a dive outside the box's left edge, a belly under the box and
+a sweep up to Nova; when stacked two tangent cubics over and down the outside
+of the right edge. `sketchCurve()` samples the base cubics, adds deterministic
+wobble and emits cubic `C` segments only (no straight `L` segments);
+`sketchArrowHead()` draws two uneven curved pen-stroke wings into
+`#hero-arrow-head`, and the arrow group uses an SVG `feTurbulence` +
+`feDisplacementMap` rough filter for handwritten ink irregularity. Every
+sampled path point stays outside the box interior and the endpoint lands on
+Nova. The arrow is not hidden in the chat state. Clicking opens
+`#mage-chat-panel`
+inside `#hero-stage`; the stage leaves the
+original box in normal flow with its native height and locks to that box's
+current height when chat opens, the panel is absolutely positioned at
+`inset: 0`, and `#code-window` stays in layout as `visibility: hidden`, so the
+chat panel keeps the exact position and size of the original code box. The script calls only the relative `/api/chat` route,
+sends at most 12 turns (24 messages) of history, renders assistant replies as
+safe Markdown DOM built with text nodes and elements (no HTML assignment; raw
+HTML stays literal except `<br>` line breaks, pipe tables render as real
+tables with a horizontal-scroll wrapper, `---` lines become horizontal rules,
+links limited to http/https/mailto with `noopener noreferrer`), and keeps the
+panel open with an unavailable note on HTTP 503 or 404.
 
 ## Contact Control
 
