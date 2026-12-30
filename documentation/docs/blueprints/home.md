@@ -113,22 +113,28 @@ All page text and cards are visible without scroll-triggered entrance effects.
 Motion is limited to a low-contrast scroll-linked mechanical backdrop and
 foreground scroll feedback:
 
-- `static/js/scroll-background.js` reads page scroll progress on
-  `requestAnimationFrame` and writes `--scroll-p`, `--bg-p`, `--par-far`,
-  `--par-mid`, `--par-near` and `--par-fore` on the root element. The fixed
-  `.scroll-bg` layer in `_shell/base.html` holds two soft radial colour fields
-  that drift with `--bg-p` plus one `.backdrop-scene` per `.scroll-section`
-  (`hero`, `about`, `skills`, `education`, `experience`, `awards`, `contact`).
-  Each scene holds far, mid and near layers of inline SVG art, and a matching
-  `.fore-scene` in `.scroll-fore` holds its foreground layer above the content.
-  Pages without `.scroll-section` get a single `default` scene. Closed parts
+- `static/js/scroll-background.js` handles passive scroll events directly and
+  caches section geometry on load, resize, font load and ResizeObserver. It
+  writes transforms directly to the two `.scroll-bg` glows, the layers of
+  visible scenes and the foreground progress marks, with no root custom
+  property writes or per-frame layout reads. The fixed `.scroll-bg` layer in
+  `_shell/base.html` holds two soft radial colour fields that drift with scroll
+  progress and the fixed hosts used by the fallback `default` scene on pages
+  without `.scroll-section`. On the home page each `.scroll-section` gets a
+  zero-height sticky `.scene-layer` containing its `.backdrop-scene` and
+  `.fore-scene` (`hero`, `about`, `skills`, `education`, `experience`, `awards`,
+  `contact`). Section `overflow: clip` keeps each scene inside its own band
+  natively, so fast scroll and jumps cannot paint into another section. Each
+  scene holds far, mid and near layers of inline SVG art, and its matching
+  `.fore-scene` holds the foreground layer above the content. Closed parts
   (gears, cams, pulleys, wheels, pistons, pivot blocks and plates) carry an
   opaque theme-matched `.m-body` fill behind their strokes, so nearer parts
-  occlude farther ones. A fixed theme-surface scrim (`.scroll-bg::after`) covers
-  the content column between 5% and 95% of the viewport width while leaving the
-  outer edges transparent, so gears stay vivid near the edges and fade behind
-  text. The foreground layer keeps its mask clear from 4.5% to 95.5%, stays
-  `pointer-events: none` and uses unfilled silhouettes.
+  occlude farther ones. A theme-surface scrim covers the content column between
+  5% and 95% of the viewport width while leaving the outer edges transparent,
+  so gears stay vivid near the edges and fade behind text; it is drawn by
+  `.scene-layer .backdrop-scene::after` on home scenes and by `.scroll-bg::after`
+  for the fixed fallback host. The foreground layer keeps its mask clear from
+  4.5% to 95.5%, stays `pointer-events: none` and uses unfilled silhouettes.
 - Each scene varies its mechanism cluster, layout, direction and density: hero
   mixes gears and a cam, about uses linkage and bearing marks, skills combines
   gears with circuit chips and traces, education uses protractors and
@@ -143,16 +149,21 @@ foreground scroll feedback:
   section's scroll anchor so every scene stays populated, with a faint blueprint
   grid in the far layer and edge gear arcs plus ruler ticks in the foreground
   overlay.
-- Scene containers are clipped to their section's viewport band with
-  `clip-path: inset(var(--scene-clip-top) 0 var(--scene-clip-bottom) 0)`.
-  `#scroll-bg[data-scene]` names the section crossing the 55% viewport line;
-  the separator block at the next section's top is where one scene's clip ends
-  and the next begins, so the block cuts the backdrop from one scene to the next.
+- Home scenes are owned and clipped by their section: the sticky
+  `.scene-layer` pins the viewport frame while its section is in view, and the
+  section's `overflow: clip` cuts both backdrop and foreground at the section
+  box. Paint order inside a section is backdrop 0, content 1, foreground 2,
+  separator 3, so the solid separator block stays above both scenes and scene
+  parts cannot cross its band. `#scroll-bg[data-scene]` names the section
+  crossing the 55% viewport line; scene clip metadata updates from cached
+  geometry without a layout read, and the boundary holds even when the page
+  jumps across several sections.
 - Each part carries `data-mechanism` and `data-running`; rotor groups carry
   `data-spin`. Running mechanisms turn with scroll progress and reverse when
   scrolling up. Idle gears, drafting marks and static schematics never change
-  transform. The scroll frame is the only animation loop and it runs on demand
-  from scroll events, not continuously while idle.
+  transform. The scroll listener updates synchronously from cached geometry and
+  touches only the scenes intersecting the viewport, with no requestAnimationFrame
+  frame or layout read per event and no work while idle.
 - Foreground feedback is plain DOM: the top hairline `.scroll-progress` bar, the
   desktop `.scroll-rail` dot, and the `.section-separator` block at each
   bordered home section top. The separator is a full-width solid filled band
@@ -162,11 +173,11 @@ foreground scroll feedback:
   above 4.5:1. The index mark and label sit inside the block, spaced to the
   container gutters. The block stays static under reduced motion.
 - `prefers-reduced-motion: reduce` renders each scene as a static frame at its
-  own section anchor with distinct per-scene `--scene-par-*` offsets and no
-  scroll-driven rotation, so every section still shows its own scene; scrolling
-  only switches scenes at separator boundaries. Foreground progress marks stay
-  direct. Live media-query changes switch between static and animated states.
-  The backdrop frame loop stops while the tab is hidden (`data-bg-state="hidden"`).
+  own section anchor with distinct per-scene `--scene-par-*` offsets, direct
+  layer transforms and no scroll-driven rotation, so every section still shows
+  its own scene; scrolling only updates active scene metadata and the foreground
+  progress marks. Live media-query changes switch between static and animated
+  states. Scroll updates stop while the tab is hidden (`data-bg-state="hidden"`).
 - On screens under 768px the heavy parts and foreground rulers are hidden and
   layer ink alpha drops, leaving small edge peeks and the blueprint grid visible
   without horizontal overflow.

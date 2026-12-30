@@ -1,8 +1,8 @@
 /* Multi-layer scroll parallax backdrop and foreground scroll indicators.
    Each content section owns a backdrop scene composed of four depth layers
    (far, mid, near, foreground overlay). Every scene translates its layers at
-   their own rate across the full page scroll, and the solid separator block at
-   the top of the next section clips the previous scene from the next one. Running
+   their own rate across the full page scroll, and each scene is clipped by its
+   owning section with the solid separator block above it. Running
    mechanisms turn with scroll progress, idle parts stay locked, and no content
    is hidden or revealed on scroll. */
 (function () {
@@ -23,7 +23,16 @@
     var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     var reduced = motionQuery ? motionQuery.matches : false;
     var hidden = false;
-    var rafId = 0;
+    var resizeRaf = 0;
+    var viewportWidth = 0;
+    var viewportHeight = 0;
+    var docHeight = 0;
+    var maxScroll = 0;
+    var activeScene = null;
+    var bar = document.querySelector('.scroll-progress__bar');
+    var railDot = document.querySelector('.scroll-rail__dot');
+    var glowA = bg.querySelector('.scroll-bg__glow--a');
+    var glowB = bg.querySelector('.scroll-bg__glow--b');
 
     /* Travel in viewport-heights over a full scroll. Each layer moves by its
        own rate so layers slide relative to one another. */
@@ -41,14 +50,13 @@
         return value < 0 ? 0 : (value > 1 ? 1 : value);
     }
 
-    function scrollProgress() {
-        var max = document.documentElement.scrollHeight - window.innerHeight;
-        if (max <= 0) return 0;
-        return clamp((window.scrollY || window.pageYOffset || 0) / max);
+    function currentScrollY() {
+        return window.scrollY || window.pageYOffset || 0;
     }
 
-    function setVar(name, value) {
-        root.style.setProperty(name, value.toFixed(4));
+    function progressFor(y) {
+        if (maxScroll <= 0) return 0;
+        return clamp(y / maxScroll);
     }
 
     /* ---------------------------------------------------------------------
@@ -744,12 +752,12 @@
        --------------------------------------------------------------------- */
     function sectionProgressAnchor(section) {
         if (!section) return 0.5;
-        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var vh = window.innerHeight || 1;
+        var max = document.documentElement.scrollHeight - vh;
         if (max <= 0) return 0;
         var rect = section.getBoundingClientRect();
-        var y = window.scrollY || window.pageYOffset || 0;
-        var center = rect.top + y + rect.height / 2;
-        return clamp((center - window.innerHeight / 2) / max);
+        var center = rect.top + currentScrollY() + rect.height / 2;
+        return clamp((center - vh / 2) / max);
     }
 
     function partTop(scene, layerName, f) {
@@ -781,7 +789,6 @@
             el.appendChild(layer);
             layers[name] = layer;
         });
-        bg.appendChild(el);
 
         var fgEl = document.createElement('div');
         fgEl.className = 'fore-scene';
@@ -796,7 +803,19 @@
         foreLayer.dataset.rate = String(LAYER_TRAVEL.fore);
         foreLayer.dataset.sceneLayer = 'fore';
         fgEl.appendChild(foreLayer);
-        foreRoot.appendChild(fgEl);
+
+        var anchor = null;
+        if (spec.section) {
+            anchor = document.createElement('div');
+            anchor.className = 'scene-layer';
+            anchor.setAttribute('aria-hidden', 'true');
+            spec.section.insertBefore(anchor, spec.section.firstChild);
+            anchor.appendChild(el);
+            anchor.appendChild(fgEl);
+        } else {
+            bg.appendChild(el);
+            foreRoot.appendChild(fgEl);
+        }
 
         return {
             id: spec.id,
@@ -804,6 +823,7 @@
             label: spec.label,
             el: el,
             fgEl: fgEl,
+            anchor: anchor,
             layers: layers,
             foreLayer: foreLayer,
             updates: [],
@@ -1277,6 +1297,7 @@
     }
 
     function createScenes() {
+        var initialAnchors = sections.map(function (section) { return sectionProgressAnchor(section); });
         if (sections.length) {
             sections.forEach(function (section, idx) {
                 var id = section.dataset.scene || section.id || ('section-' + (idx + 1));
@@ -1289,7 +1310,7 @@
                     section: section,
                     isLast: idx === sections.length - 1
                 });
-                scene.pAnchor = sectionProgressAnchor(section);
+                scene.pAnchor = initialAnchors[idx];
                 buildSceneParts(scene);
                 scenes.push(scene);
             });
@@ -1304,9 +1325,32 @@
         bg.dataset.scenes = scenes.map(function (s) { return s.id; }).join(',');
     }
 
+    function measureLayout() {
+        var y = currentScrollY();
+        viewportWidth = window.innerWidth || 1;
+        viewportHeight = window.innerHeight || 1;
+        docHeight = document.documentElement.scrollHeight;
+        maxScroll = Math.max(0, docHeight - viewportHeight);
+        for (var i = 0; i < scenes.length; i++) {
+            var scene = scenes[i];
+            if (scene.section) {
+                var rect = scene.section.getBoundingClientRect();
+                scene.top = rect.top + y;
+                scene.height = rect.height;
+                scene.bottom = scene.top + rect.height;
+                var center = scene.top + rect.height / 2;
+                scene.pAnchor = maxScroll > 0 ? clamp((center - viewportHeight / 2) / maxScroll) : 0;
+            } else {
+                scene.top = 0;
+                scene.height = docHeight;
+                scene.bottom = docHeight;
+                scene.pAnchor = 0.5;
+            }
+        }
+    }
+
     function layoutScenes() {
         scenes.forEach(function (scene) {
-            if (scene.section) scene.pAnchor = sectionProgressAnchor(scene.section);
             var i;
             var parts = scene.el.querySelectorAll('.machine-part[data-f]');
             for (i = 0; i < parts.length; i++) {
@@ -1324,26 +1368,65 @@
         });
     }
 
-    function updateScenes() {
-        var vh = window.innerHeight || 1;
+    function setData(el, key, value) {
+        if (el.dataset[key] !== value) el.dataset[key] = value;
+    }
+
+    function setLayerTranslate(layer, px) {
+        if (!layer) return;
+        var value = px.toFixed(2);
+        if (layer._translate === value) return;
+        layer._translate = value;
+        layer.style.transform = 'translate3d(0, ' + value + 'px, 0)';
+    }
+
+    function setGlow(el, x, y, keyX, keyY) {
+        if (!el) return;
+        var tx = x.toFixed(2), ty = y.toFixed(2);
+        if (el._tx === tx && el._ty === ty) return;
+        el._tx = tx;
+        el._ty = ty;
+        el.style.transform = 'translate3d(' + tx + 'px, ' + ty + 'px, 0)';
+    }
+
+    function updateGlows(progress) {
+        setGlow(glowA, -0.10 * viewportWidth * progress, 0.18 * viewportHeight * progress);
+        setGlow(glowB, 0.12 * viewportWidth * progress, -0.16 * viewportHeight * progress);
+    }
+
+    function updateForeground(progress) {
+        var text = progress.toFixed(4);
+        if (bar && bar._progress !== text) {
+            bar._progress = text;
+            bar.style.transform = 'scaleX(' + text + ')';
+        }
+        if (railDot && railDot._progress !== text) {
+            railDot._progress = text;
+            var offset = (progress * 140).toFixed(2);
+            railDot.style.transform = 'translate(-50%, calc(-50% + ' + offset + 'px))';
+        }
+    }
+
+    function updateScenes(y) {
+        var vh = viewportHeight;
         var probe = vh * 0.55;
         var active = null;
         var activeDist = Infinity;
+        var visibleScenes = [];
         scenes.forEach(function (scene) {
-            var topClip = 0;
-            var bottomClip = 0;
             var visible = true;
+            var topVp = 0;
+            var bottomVp = vh;
             if (scene.section) {
-                var rect = scene.section.getBoundingClientRect();
-                topClip = Math.max(0, Math.min(vh, rect.top));
-                bottomClip = scene.isLast ? 0 : Math.max(0, Math.min(vh, vh - rect.bottom));
-                visible = rect.bottom > 0 && rect.top < vh;
+                topVp = scene.top - y;
+                bottomVp = scene.bottom - y;
+                visible = bottomVp > 0 && topVp < vh;
                 if (visible) {
-                    if (rect.top <= probe + 1 && rect.bottom > probe) {
+                    if (topVp <= probe + 1 && bottomVp > probe) {
                         active = scene;
                         activeDist = 0;
                     } else if (activeDist > 0) {
-                        var center = rect.top + rect.height / 2;
+                        var center = (topVp + bottomVp) / 2;
                         var dist = Math.abs(center - probe);
                         if (dist < activeDist) {
                             active = scene;
@@ -1355,41 +1438,57 @@
                 active = scene;
                 activeDist = 0;
             }
-            if (!visible) {
-                topClip = 0;
-                bottomClip = vh;
-            }
+            scene.visible = visible;
+            if (visible) visibleScenes.push(scene);
+            var topClip = Math.max(0, Math.min(vh, topVp));
+            var bottomClip = Math.max(0, Math.min(vh, vh - bottomVp));
             var topPx = topClip.toFixed(2) + 'px';
             var bottomPx = bottomClip.toFixed(2) + 'px';
-            scene.el.style.setProperty('--scene-clip-top', topPx);
-            scene.el.style.setProperty('--scene-clip-bottom', bottomPx);
-            scene.fgEl.style.setProperty('--scene-clip-top', topPx);
-            scene.fgEl.style.setProperty('--scene-clip-bottom', bottomPx);
-            scene.el.dataset.visible = visible ? 'true' : 'false';
-            scene.fgEl.dataset.visible = visible ? 'true' : 'false';
-            scene.el.dataset.clipTop = topPx;
-            scene.el.dataset.clipBottom = bottomPx;
+            setData(scene.el, 'clipTop', topPx);
+            setData(scene.el, 'clipBottom', bottomPx);
+            setData(scene.el, 'visible', visible ? 'true' : 'false');
+            setData(scene.fgEl, 'clipTop', topPx);
+            setData(scene.fgEl, 'clipBottom', bottomPx);
+            setData(scene.fgEl, 'visible', visible ? 'true' : 'false');
         });
         if (!active && scenes.length) active = scenes[scenes.length - 1];
-        scenes.forEach(function (scene) {
-            var on = scene === active;
-            scene.el.dataset.active = on ? 'true' : 'false';
-            scene.fgEl.dataset.active = on ? 'true' : 'false';
-            if (scene.section) scene.section.dataset.sceneActive = on ? 'true' : 'false';
-        });
-        if (active) {
-            bg.dataset.scene = active.id;
-            bg.dataset.sceneIndex = active.index;
-            bg.dataset.sceneLabel = active.label;
-            root.dataset.scene = active.id;
+        if (active !== activeScene) {
+            activeScene = active;
+            scenes.forEach(function (scene) {
+                var on = scene === active;
+                setData(scene.el, 'active', on ? 'true' : 'false');
+                setData(scene.fgEl, 'active', on ? 'true' : 'false');
+                if (scene.section) setData(scene.section, 'sceneActive', on ? 'true' : 'false');
+            });
         }
+        if (active) {
+            setData(bg, 'scene', active.id);
+            setData(bg, 'sceneIndex', active.index);
+            setData(bg, 'sceneLabel', active.label);
+            setData(root, 'scene', active.id);
+        }
+        return visibleScenes;
     }
 
-    function updateMachine(progress) {
-        for (var s = 0; s < scenes.length; s++) {
-            var updates = scenes[s].updates;
-            for (var i = 0; i < updates.length; i++) updates[i](progress);
-        }
+    function updateSceneParallax(scene, progress) {
+        var base = -viewportHeight * progress / 100;
+        setLayerTranslate(scene.layers.far, base * LAYER_TRAVEL.far);
+        setLayerTranslate(scene.layers.mid, base * LAYER_TRAVEL.mid);
+        setLayerTranslate(scene.layers.near, base * LAYER_TRAVEL.near);
+        setLayerTranslate(scene.foreLayer, base * LAYER_TRAVEL.fore);
+    }
+
+    function updateMachine(scene, progress) {
+        var updates = scene.updates;
+        for (var i = 0; i < updates.length; i++) updates[i](progress);
+    }
+
+    function updateParData(progress) {
+        var base = -viewportHeight * progress / 100;
+        bg.dataset.parFar = (base * LAYER_TRAVEL.far).toFixed(2);
+        bg.dataset.parMid = (base * LAYER_TRAVEL.mid).toFixed(2);
+        bg.dataset.parNear = (base * LAYER_TRAVEL.near).toFixed(2);
+        bg.dataset.parFore = (base * LAYER_TRAVEL.fore).toFixed(2);
     }
 
     function clearSceneStaticVars() {
@@ -1402,125 +1501,113 @@
     }
 
     function applyStaticFrame() {
-        setVar('--bg-p', 0.30);
-        var vh = window.innerHeight || 1;
-        LAYERS.forEach(function (layer) {
-            var px = -(layer.travel / 100) * vh * 0.30;
-            root.style.setProperty('--par-' + layer.name, px.toFixed(2) + 'px');
-            var key = 'par' + layer.name.charAt(0).toUpperCase() + layer.name.slice(1);
-            bg.dataset[key] = px.toFixed(2);
-        });
+        var y = currentScrollY();
+        var progress = progressFor(y);
+        var staticP = 0.30;
+        updateForeground(progress);
+        updateGlows(staticP);
+        updateParData(staticP);
+        bg.dataset.bgP = staticP.toFixed(3);
+        bg.dataset.scrollProgress = '0.300';
+        root.dataset.scrollProgress = progress.toFixed(4);
         scenes.forEach(function (scene) {
             var p = scene.pAnchor;
-            LAYERS.forEach(function (layer) {
-                var px = -(layer.travel / 100) * vh * p;
-                scene.el.style.setProperty('--scene-par-' + layer.name, px.toFixed(2) + 'px');
-                scene.fgEl.style.setProperty('--scene-par-' + layer.name, px.toFixed(2) + 'px');
-            });
+            var base = -viewportHeight * p / 100;
+            var far = base * LAYER_TRAVEL.far;
+            var mid = base * LAYER_TRAVEL.mid;
+            var near = base * LAYER_TRAVEL.near;
+            var fore = base * LAYER_TRAVEL.fore;
+            setLayerTranslate(scene.layers.far, far);
+            setLayerTranslate(scene.layers.mid, mid);
+            setLayerTranslate(scene.layers.near, near);
+            setLayerTranslate(scene.foreLayer, fore);
+            scene.el.style.setProperty('--scene-par-far', far.toFixed(2) + 'px');
+            scene.el.style.setProperty('--scene-par-mid', mid.toFixed(2) + 'px');
+            scene.el.style.setProperty('--scene-par-near', near.toFixed(2) + 'px');
+            scene.fgEl.style.setProperty('--scene-par-fore', fore.toFixed(2) + 'px');
             var updates = scene.updates;
             for (var i = 0; i < updates.length; i++) updates[i](p);
         });
-        bg.dataset.scrollProgress = '0.300';
-        updateScenes();
+        updateScenes(y);
         bg.dataset.bgState = hidden ? 'hidden' : 'static';
     }
 
-    function updateForeground(progress) {
-        setVar('--scroll-p', progress);
-    }
-
-    function applyBackground(progress) {
-        setVar('--bg-p', progress);
-        var vh = window.innerHeight || 1;
-        LAYERS.forEach(function (layer) {
-            var px = -(layer.travel / 100) * vh * progress;
-            root.style.setProperty('--par-' + layer.name, px.toFixed(2) + 'px');
-            var key = 'par' + layer.name.charAt(0).toUpperCase() + layer.name.slice(1);
-            bg.dataset[key] = px.toFixed(2);
-        });
+    function update(y) {
+        if (hidden) return;
+        if (typeof y !== 'number') y = currentScrollY();
+        var progress = progressFor(y);
+        updateForeground(progress);
         bg.dataset.scrollProgress = progress.toFixed(3);
-        updateScenes();
-        updateMachine(progress);
-    }
-
-    function frame() {
-        rafId = 0;
-        var raw = scrollProgress();
+        root.dataset.scrollProgress = progress.toFixed(4);
         if (reduced) {
-            applyStaticFrame();
-            bg.dataset.bgState = hidden ? 'hidden' : 'static';
+            updateScenes(y);
+            bg.dataset.bgState = 'static';
             return;
         }
-        applyBackground(raw);
+        var visible = updateScenes(y);
+        updateGlows(progress);
+        updateParData(progress);
+        bg.dataset.bgP = progress.toFixed(3);
+        for (var i = 0; i < visible.length; i++) {
+            updateSceneParallax(visible[i], progress);
+            updateMachine(visible[i], progress);
+        }
         bg.dataset.bgState = hidden ? 'hidden' : 'running';
-        root.dataset.scrollProgress = raw.toFixed(4);
-    }
-
-    function start() {
-        if (reduced) {
-            updateForeground(scrollProgress());
-            applyStaticFrame();
-            return;
-        }
-        if (!rafId && !hidden) rafId = window.requestAnimationFrame(frame);
-    }
-
-    function stop() {
-        if (rafId) {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-        }
     }
 
     function onScroll() {
-        var raw = scrollProgress();
-        updateForeground(raw);
-        root.dataset.scrollProgress = raw.toFixed(4);
-        if (reduced) {
-            applyStaticFrame();
-        } else {
-            start();
-        }
+        if (hidden) return;
+        update();
     }
 
     function refreshLayout() {
+        measureLayout();
         layoutScenes();
-        var raw = scrollProgress();
-        updateForeground(raw);
         if (reduced) applyStaticFrame();
-        else applyBackground(raw);
+        else update();
+    }
+
+    function onResize() {
+        if (resizeRaf) return;
+        resizeRaf = window.requestAnimationFrame(function () {
+            resizeRaf = 0;
+            refreshLayout();
+        });
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', refreshLayout);
+    window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('load', refreshLayout);
 
     document.addEventListener('visibilitychange', function () {
         hidden = document.hidden;
         if (hidden) {
-            stop();
             bg.dataset.bgState = reduced ? 'static' : 'hidden';
-        } else if (reduced) {
-            updateForeground(scrollProgress());
-            applyStaticFrame();
         } else {
-            bg.dataset.bgState = 'running';
-            start();
+            update();
         }
     });
+
+    if (window.ResizeObserver) {
+        var resizeObserver = new ResizeObserver(onResize);
+        if (document.body) resizeObserver.observe(document.body);
+        scenes.forEach(function (scene) {
+            if (scene.section) resizeObserver.observe(scene.section);
+        });
+    }
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { refreshLayout(); });
+    }
 
     function onMotionChange() {
         reduced = motionQuery.matches;
         root.dataset.motion = reduced ? 'reduced' : 'animated';
         if (reduced) {
-            stop();
-            updateForeground(scrollProgress());
+            clearSceneStaticVars();
             applyStaticFrame();
         } else {
             clearSceneStaticVars();
-            bg.dataset.bgState = hidden ? 'hidden' : 'running';
-            applyBackground(scrollProgress());
-            start();
+            update();
         }
     }
     if (motionQuery) {
@@ -1529,14 +1616,14 @@
     }
 
     createScenes();
+    measureLayout();
     layoutScenes();
     root.dataset.motion = reduced ? 'reduced' : 'animated';
-    updateForeground(scrollProgress());
+    updateForeground(progressFor(currentScrollY()));
     if (reduced) {
         applyStaticFrame();
     } else {
-        applyBackground(scrollProgress());
-        bg.dataset.bgState = 'running';
-        start();
+        update();
+        updateForeground(progressFor(currentScrollY()));
     }
 })();

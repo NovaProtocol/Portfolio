@@ -117,24 +117,31 @@ clearing does not shift the code box.
 ## Scroll Backdrop and Progress Marks
 
 `static/js/scroll-background.js` is loaded on every page through `base.html`.
-It updates root CSS variables (`--scroll-p` for foreground progress, `--bg-p`
-for the fixed backdrop, `--par-far`, `--par-mid`, `--par-near` and `--par-fore`
-for the four parallax layers). The script builds one `.backdrop-scene` per
-`.scroll-section` into `#scroll-bg` and one matching `.fore-scene` into
-`#scroll-fore`; pages without `.scroll-section` get a single `default` scene.
-Each scene has its own far, mid, near and foreground `.machine-layer` with
-inline SVG mechanical art and a far-layer `.machine-grid` blueprint grid:
+It reads scroll position from a passive listener, caches section geometry on
+load, resize, font load and ResizeObserver, and writes transforms directly to
+the two `.scroll-bg` glows, the layers of scenes intersecting the viewport and
+the foreground progress bar and rail dot. There are no per-frame
+`getBoundingClientRect` calls or root custom property writes. On the home page
+the script inserts a zero-height sticky `.scene-layer` into each
+`.scroll-section` and mounts that section's `.backdrop-scene` and `.fore-scene`
+inside it; section `overflow: clip` clips both scenes natively at the section
+box, and the separator block paints above them. Pages without `.scroll-section`
+get a single `default` scene mounted in the fixed `#scroll-bg` and `#scroll-fore`
+hosts. Each scene has its own far, mid, near and foreground `.machine-layer`
+with inline SVG mechanical art and a far-layer `.machine-grid` blueprint grid:
 gears, cams, springs, slider-crank pistons, linkage arms, belts, pulley blocks,
 drafting marks, schematics, circuit traces and rosettes. Running mechanisms
-move with scroll progress while idle parts stay locked. Closed parts render an
-opaque theme-matched `.m-body` fill before their stroke lines, so overlapping
-parts occlude each other instead of stacking ghost linework. A fixed
-theme-surface scrim (`.scroll-bg::after`) dims the backdrop across the 5%-95%
-content column while leaving the outer edges transparent, and the foreground
-overlay keeps its edge-only mask (clear from 4.5% to 95.5%) and unfilled
-silhouettes. The four layers travel 14vh, 34vh, 62vh and 100vh over a full
-scroll, so they slide relative to one another. Per-layer ink alpha and the
-mobile reductions live in `static/src/input.css` next to the scrim gradient.
+move with scroll progress while idle parts stay locked, and only visible scenes
+update. Closed parts render an opaque theme-matched `.m-body` fill before their
+stroke lines, so overlapping parts occlude each other instead of stacking ghost
+linework. A theme-surface scrim dims the backdrop across the 5%-95% content
+column while leaving the outer edges transparent, drawn by
+`.scene-layer .backdrop-scene::after` on home scenes and `.scroll-bg::after`
+for the fixed fallback host, and the foreground overlay keeps its edge-only
+mask (clear from 4.5% to 95.5%) and unfilled silhouettes. The four layers travel
+14vh, 34vh, 62vh and 100vh over a full scroll, so they slide relative to one
+another. Per-layer ink alpha and the mobile reductions live in
+`static/src/input.css` next to the scrim gradient.
 
 Each home section declares `data-scene`, `data-scene-index` and
 `data-scene-label` (`hero`, `about`, `skills`, `education`, `experience`,
@@ -145,11 +152,12 @@ gears with circuit chip and trace art; education uses protractors; awards uses
 rosettes; about, experience and contact vary their mechanism clusters, layout,
 direction and density. Every scene's layer parts are placed around that
 section's scroll anchor, so the same composition works statically and in
-motion. A scene container is clipped to the viewport band its section occupies
-(`clip-path: inset(var(--scene-clip-top) 0 var(--scene-clip-bottom) 0)`), and
-`#scroll-bg[data-scene]` names the section crossing the 55% viewport line. The
-separator at a section top therefore cuts the previous scene from the next
-instead of tinting it.
+motion. Scene ownership and clipping are CSS native: the sticky `.scene-layer`
+pins the viewport frame while the section is in view and the section's
+`overflow: clip` bounds both scenes, so nothing can paint across a separator
+even during a jump. `#scroll-bg[data-scene]` names the section crossing the 55%
+viewport line, and the separator at a section top is the boundary between the
+previous scene and the next.
 
 The home template gives each bordered section a `.section-separator` solid
 filled block: a full-width accent band (`clamp(3rem, 4.5vw, 3.75rem)` tall)
@@ -164,12 +172,12 @@ as before. Tech chips (`.tag`) and status tags (`.tag--operational`,
 light-theme status tags use darker ink for 4.5:1 contrast.
 
 Under `prefers-reduced-motion: reduce`, each scene renders a static frame at
-its own section anchor with distinct per-scene `--scene-par-*` layer offsets
-and no scroll-driven rotation, so every section still shows its own scene;
-scrolling switches scenes only at separator boundaries. The script runs its
-frame loop on demand from scroll events and stops it while the document is
-hidden. `_shell/base.html` provides `.scroll-progress`, `.scroll-rail`,
-`.scroll-bg` and `.scroll-fore`; styles live in `static/src/input.css`.
+its own section anchor with distinct per-scene `--scene-par-*` layer offsets,
+direct layer transforms and no scroll-driven rotation, so every section still
+shows its own scene; scrolling updates the active scene metadata and progress
+marks. Scroll updates stop while the document is hidden. `_shell/base.html`
+provides `.scroll-progress`, `.scroll-rail`, `.scroll-bg` and `.scroll-fore`;
+styles live in `static/src/input.css`.
 
 `static/src/input.css` also themes native scrollbars. `color-scheme` follows
 `data-theme`, WebKit scrollbars use a 10px transparent track and rounded
