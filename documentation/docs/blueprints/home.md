@@ -117,52 +117,68 @@ foreground scroll feedback:
   `requestAnimationFrame` and writes `--scroll-p`, `--bg-p`, `--par-far`,
   `--par-mid`, `--par-near` and `--par-fore` on the root element. The fixed
   `.scroll-bg` layer in `_shell/base.html` holds two soft radial colour fields
-  that drift with `--bg-p` plus three background layers (`#machine-far`,
-  `#machine-mid`, `#machine-near`) of inline SVG mechanical art built by the
-  script. Closed parts (gears, cams, pulleys, wheels, pistons, pivot blocks and
-  plates) carry an opaque theme-matched `.m-body` fill behind their strokes, so
-  nearer parts occlude farther ones. A fixed theme-surface scrim
-  (`.scroll-bg::after`) covers the content column between 5% and 95% of the
-  viewport width while leaving the outer edges transparent, so gears stay vivid
-  near the edges and fade behind text. A fourth `.scroll-fore` layer
-  (`#machine-fore`) sits above the content; its mask is clear from 4.5% to
-  95.5% so only edge gear peeks and ruler ticks show, and it stays
-  `pointer-events: none` with unfilled silhouettes.
+  that drift with `--bg-p` plus one `.backdrop-scene` per `.scroll-section`
+  (`hero`, `about`, `skills`, `education`, `experience`, `awards`, `contact`).
+  Each scene holds far, mid and near layers of inline SVG art, and a matching
+  `.fore-scene` in `.scroll-fore` holds its foreground layer above the content.
+  Pages without `.scroll-section` get a single `default` scene. Closed parts
+  (gears, cams, pulleys, wheels, pistons, pivot blocks and plates) carry an
+  opaque theme-matched `.m-body` fill behind their strokes, so nearer parts
+  occlude farther ones. A fixed theme-surface scrim (`.scroll-bg::after`) covers
+  the content column between 5% and 95% of the viewport width while leaving the
+  outer edges transparent, so gears stay vivid near the edges and fade behind
+  text. The foreground layer keeps its mask clear from 4.5% to 95.5%, stays
+  `pointer-events: none` and uses unfilled silhouettes.
+- Each scene varies its mechanism cluster, layout, direction and density: hero
+  mixes gears and a cam, about uses linkage and bearing marks, skills combines
+  gears with circuit chips and traces, education uses protractors and
+  dimensions, experience uses belts and pistons, awards uses rosettes and
+  bearings, and contact uses pulleys and circuit nodes. Scene accents mix the
+  `--ui-*` theme tokens (primary, info, warning, success, error) in
+  `static/src/input.css`, so skills amber reads differently from about blue,
+  experience green and contact cyan.
 - Each layer travels a different distance over a full scroll: far 14vh, mid
   34vh, near 62vh, foreground 100vh. Farther layers use smaller, fainter, slower
-  parts; nearer layers use larger, stronger, faster parts. Parts are spread
-  from just above the viewport to roughly 200vh so the whole page stays
-  populated: gears of varied sizes, idle gear pairs and trains, cams, springs,
-  slider-crank pistons, linkage arms, belt drives, pulley blocks, drafting
-  marks, schematics, a faint blueprint grid in the far layer, and edge gear
-  arcs plus ruler ticks in the foreground overlay.
+  parts; nearer layers use larger, stronger, faster parts. Parts sit around each
+  section's scroll anchor so every scene stays populated, with a faint blueprint
+  grid in the far layer and edge gear arcs plus ruler ticks in the foreground
+  overlay.
+- Scene containers are clipped to their section's viewport band with
+  `clip-path: inset(var(--scene-clip-top) 0 var(--scene-clip-bottom) 0)`.
+  `#scroll-bg[data-scene]` names the section crossing the 55% viewport line;
+  the separator at the next section's top is where one scene's clip ends and the
+  next begins, so the line cuts the backdrop from one scene to the next.
 - Each part carries `data-mechanism` and `data-running`; rotor groups carry
   `data-spin`. Running mechanisms turn with scroll progress and reverse when
   scrolling up. Idle gears, drafting marks and static schematics never change
   transform. The scroll frame is the only animation loop and it runs on demand
   from scroll events, not continuously while idle.
 - Foreground feedback is plain DOM: the top hairline `.scroll-progress` bar, the
-  desktop `.scroll-rail` dot, and the `.scroll-section::before` accent line on
-  each bordered home section. Each section sets `--section-p` from its position
-  in the viewport, so the line fills while scrolling down and reverses when
-  scrolling up.
-- `prefers-reduced-motion: reduce` freezes the backdrop and all machinery at
-  progress 0.30, sets section accent lines static, and keeps the foreground
-  progress marks direct. Live media-query changes switch between static and
-  animated states. The backdrop frame loop stops while the tab is hidden
-  (`data-bg-state="hidden"`).
+  desktop `.scroll-rail` dot, and the `.section-separator` at each bordered home
+  section top. The separator has a base rule, a scroll-drawn accent line
+  (`scaleX(--section-p)`), tick marks, an index mark and a label on the opaque
+  theme surface. Each section sets `--section-p` from its position in the
+  viewport, so the line fills while scrolling down and reverses when scrolling
+  up.
+- `prefers-reduced-motion: reduce` renders each scene as a static frame at its
+  own section anchor with distinct per-scene `--scene-par-*` offsets and no
+  scroll-driven rotation, so every section still shows its own scene; scrolling
+  only switches scenes at separator boundaries. Foreground progress marks stay
+  direct. Live media-query changes switch between static and animated states.
+  The backdrop frame loop stops while the tab is hidden (`data-bg-state="hidden"`).
 - On screens under 768px the heavy parts and foreground rulers are hidden and
   layer ink alpha drops, leaving small edge peeks and the blueprint grid visible
   without horizontal overflow.
-- Backdrop ink and body fills use the `--ui-*` theme tokens. Per-layer ink alpha
-  is 0.30/0.34/0.42 in dark and 0.36/0.40/0.48 in light (mobile 0.22/0.26/0.32
-  and 0.28/0.32/0.38); the foreground overlay is 0.12/0.16 and masked to the
-  outer edges. Body fills stay opaque with the near layer at 84% surface-variant
-  and far/mid at 92%. `[data-theme="light"]` raises ink alpha against the white
-  surface while the same pale mint fills and theme-surface scrim keep text
-  contrast at or above 4.5:1. Tech chips and status tags render on an opaque
-  theme surface with a primary-tinted border, and status tag colours use
-  theme-success/warning/error tokens with darker light-theme ink.
+- Backdrop ink and body fills use the `--scene-accent` / `--scene-accent-2`
+  theme-token mixes. Per-layer ink alpha is 0.30/0.34/0.42 in dark and
+  0.36/0.40/0.48 in light (mobile 0.22/0.26/0.32 and 0.28/0.32/0.38); the
+  foreground overlay is 0.12/0.16 and masked to the outer edges. Body fills stay
+  opaque with the near layer at 84% surface-variant and far/mid at 92%.
+  `[data-theme="light"]` raises ink alpha against the white surface while the
+  theme-surface scrim keeps content text contrast at or above 4.5:1. Tech chips
+  and status tags render on an opaque theme surface with a primary-tinted
+  border, and status tag colours use theme-success/warning/error tokens with
+  darker light-theme ink.
 - Native scrollbars follow the active theme: `color-scheme` matches the theme,
   the page and the hero terminal pane get a thin primary-coloured thumb over a
   transparent track, and the terminal pane's rolling output window keeps the
